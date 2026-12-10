@@ -1,0 +1,32 @@
+# All tunable settings live here. DVC watches this file: changing a value
+# makes `dvc repro` re-run only the stages that depend on it.
+data:
+  year: 2024
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  base_url: https://d37ci6vzurychx.cloudfront.net/trip-data
+  zone_url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+  min_minutes: 1
+  max_minutes: 180
+  sample_per_month: 200000
+  seed: 42
+
+split:
+  train_months: [1, 2, 3, 4, 5, 6]
+  val_months: [7, 8]
+  test_months: [9, 10]
+
+features:
+  min_pair_count: 5        # zone pairs seen fewer times than this get no pair statistics
+
+train:
+  ridge_alpha: 1.0
+  lgbm:
+    objective: l1          # optimise absolute error directly (our main metric is MAE)
+    n_estimators: 600
+    learning_rate: 0.05
+    num_leaves: 127
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    seed: 42

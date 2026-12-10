@@ -1,0 +1,123 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+
+\title{SmartETA: Booking-Time Trip Duration Prediction for NYC Taxis\\[2pt]
+\large YZV 448E MLOps -- Midterm Progress Report}
+\author{Name Surname 1 \and Name Surname 2 \and Name Surname 3 \and Name Surname 4}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Problem}
+SmartETA predicts how long an NYC yellow-taxi trip will take \emph{at the moment it is booked}.
+The only inputs are the pickup zone, the dropoff zone (TLC LocationIDs 1--263) and the planned
+pickup time. Quantities that are only known after the trip, such as trip distance, fare or
+dropoff time, are never used as inputs, so the model can be served before a trip starts. The
+goal of the project is not only an accurate model but a reproducible, tested, versioned and
+deployable pipeline around it.
+
+\section{Data}
+\begin{itemize}
+\item \textbf{Source.} NYC TLC yellow-taxi trip records, January--October 2024 (10 monthly
+Parquet files, 33{,}854{,}980 trips, about 560\,MB), plus the TLC taxi-zone lookup table
+(zone $\rightarrow$ borough).
+\item \textbf{Validation.} Applied per month, in order: missing times/zones (0 rows removed),
+unknown zones 264/265 (357{,}381), pickup outside the file's month (326), duration outside
+1--180 minutes (398{,}221). 33{,}099{,}052 trips (97.8\%) remain. Row counts per rule and
+month are written to a validation report on every run.
+\item \textbf{Sampling and split.} To keep training tractable on a laptop, 200{,}000 validated
+trips are sampled per month with a fixed seed. The split is chronological, so the model is
+always evaluated on months it has not seen: train January--June (1.2M trips), validation
+July--August (400k), test September--October (400k).
+\item \textbf{Versioning.} Raw data, processed splits, feature tables and models are tracked
+with DVC and pushed to a local DVC remote; Git stores the code, \texttt{params.yaml} and the
+\texttt{dvc.lock} file that pins exact data and model versions.
+\end{itemize}
+
+\section{Planned pipeline}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lll}
+\toprule
+Stage & What it does & Tools \\
+\midrule
+Ingest & download monthly TLC files and zone lookup & Python, DVC \\
+Validate / split & quality rules, fixed-seed sample, chronological split & pandas, DVC \\
+Features & calendar features, zone/borough, train-only zone-pair medians & pandas \\
+Train / evaluate & baselines, Ridge, LightGBM; val for selection, test for reporting & scikit-learn, LightGBM, MLflow \\
+Serve & \texttt{POST /predict}, \texttt{GET /health} & FastAPI, Docker \\
+Quality & unit and API tests on every push & pytest, GitHub Actions \\
+\midrule
+\emph{Stage 2} & weather and traffic features, Redis feature cache & IEM ASOS, Redis \\
+\emph{Stage 2} & traffic replay, drift and latency monitoring & Prometheus, Evidently \\
+\emph{Stage 2} & orchestration & K3s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Progress so far}
+\paragraph{What works.} The whole Stage 1 pipeline runs end to end with one command
+(\texttt{dvc repro}, about 4 minutes after download on a laptop). Features use only booking-time
+information: hour, minute of day, day of week, month, weekend and NY holiday flags, pickup and
+dropoff zone (categorical), boroughs, a same-zone flag, and median durations per zone pair, per
+(zone pair, hour) and per zone, computed on the training split only. Four models are trained and
+logged to MLflow; the best one by \emph{validation} MAE is selected automatically and served.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{Validation (Jul--Aug)} & \multicolumn{3}{c}{Test (Sep--Oct)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & MAE & RMSE & p90 AE & MAE & RMSE & p90 AE \\
+\midrule
+Global median & 8.87 & 13.96 & 20.12 & 9.58 & 15.30 & 22.37 \\
+Zone pair $\times$ hour median & 4.49 & 8.08 & 9.33 & 5.08 & 8.95 & 11.20 \\
+Ridge regression & 4.44 & 7.01 & 9.13 & 4.82 & 7.84 & 10.29 \\
+LightGBM & \textbf{3.82} & \textbf{6.06} & \textbf{8.11} & \textbf{4.22} & \textbf{6.86} & \textbf{9.28} \\
+\bottomrule
+\end{tabular}
+\caption{Errors in minutes on 400k trips per split. The pair$\times$hour baseline falls back
+to the zone-pair median, then to the global median, for cells seen fewer than 5 times.}
+\end{table}
+
+LightGBM roughly halves the error of the naive baseline and improves on the strongest lookup
+baseline by 17\% (test MAE). Errors grow from validation to test for every model, which points
+to a shift between summer and autumn traffic that Stage 2 monitoring should track. Per pickup
+borough (LightGBM, test), MAE is 3.8\,min in Manhattan (354{,}689 trips) and 7.0 in Queens
+(37{,}409), but 8.3 in Brooklyn (6{,}627) and 11.9 in the Bronx (1{,}256): outer-borough trips
+are rarer and longer.
+
+The FastAPI service loads the selected model, validates inputs (zone range, timestamp format)
+and runs in a Docker image. Over 1{,}000 sequential requests on a laptop, latency is
+p50 58\,ms / p95 69\,ms when run directly and p50 55\,ms / p95 77\,ms in Docker. Ten pytest
+tests cover the validation rules, the feature functions and the API, and run in GitHub Actions.
+
+\paragraph{What does not work yet / limitations.}
+\begin{itemize}
+\item Latency is dominated by per-request pandas feature building (table joins), not by the
+model; replacing it with dictionary lookups or a Redis cache is planned.
+\item The zone-pair statistics used as training features are computed on the same training
+rows (only validation and test are strictly out-of-sample); out-of-fold statistics would
+remove this optimism.
+\item Weather, traffic, replay, monitoring and K3s are not implemented. A script that downloads
+hourly IEM ASOS weather (NYC, LGA, JFK, EWR) exists but is not yet part of the pipeline, and
+the Kubernetes manifests are drafts that have not been verified on a cluster.
+\item The Docker image is large (966\,MB); a slimmer build is planned.
+\end{itemize}
+
+\section{Graphical abstract (draft)}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{graphical_abstract.png}
+\end{figure}
+
+\end{document}

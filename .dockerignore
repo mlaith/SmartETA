@@ -1,0 +1,8 @@
+.venv
+data
+mlruns
+models/candidates
+.dvc/cache
+.git
+reports
+__pycache__

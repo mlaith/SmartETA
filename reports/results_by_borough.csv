@@ -1,0 +1,49 @@
+model,split,pickup_borough,mae,n
+global_median,val,Bronx,25.575,1257
+global_median,val,Brooklyn,18.776,6076
+global_median,val,EWR,13.521,8
+global_median,val,Manhattan,6.86,350659
+global_median,val,Queens,23.717,41977
+global_median,val,Staten Island,14.857,23
+global_median,test,Bronx,23.917,1256
+global_median,test,Brooklyn,17.72,6627
+global_median,test,EWR,10.333,3
+global_median,test,Manhattan,7.513,354689
+global_median,test,Queens,27.266,37409
+global_median,test,Staten Island,17.761,16
+pair_hour_median,val,Bronx,25.093000411987305,1257
+pair_hour_median,val,Brooklyn,16.606000900268555,6076
+pair_hour_median,val,EWR,7.558000087738037,8
+pair_hour_median,val,Manhattan,3.815999984741211,350659
+pair_hour_median,val,Queens,7.701000213623047,41977
+pair_hour_median,val,Staten Island,14.857000350952148,23
+pair_hour_median,test,Bronx,23.52400016784668,1256
+pair_hour_median,test,Brooklyn,15.494000434875488,6627
+pair_hour_median,test,EWR,1.343999981880188,3
+pair_hour_median,test,Manhattan,4.364999771118164,354689
+pair_hour_median,test,Queens,9.375,37409
+pair_hour_median,test,Staten Island,17.76099967956543,16
+ridge,val,Bronx,19.011,1257
+ridge,val,Brooklyn,13.182,6076
+ridge,val,EWR,8.033,8
+ridge,val,Manhattan,3.872,350659
+ridge,val,Queens,7.454,41977
+ridge,val,Staten Island,18.343,23
+ridge,test,Bronx,17.753,1256
+ridge,test,Brooklyn,12.045,6627
+ridge,test,EWR,2.108,3
+ridge,test,Manhattan,4.194,354689
+ridge,test,Queens,9.022,37409
+ridge,test,Staten Island,16.469,16
+lightgbm,val,Bronx,13.038,1257
+lightgbm,val,Brooklyn,8.913,6076
+lightgbm,val,EWR,5.053,8
+lightgbm,val,Manhattan,3.386,350659
+lightgbm,val,Queens,6.38,41977
+lightgbm,val,Staten Island,17.867,23
+lightgbm,test,Bronx,11.927,1256
+lightgbm,test,Brooklyn,8.272,6627
+lightgbm,test,EWR,1.112,3
+lightgbm,test,Manhattan,3.819,354689
+lightgbm,test,Queens,7.011,37409
+lightgbm,test,Staten Island,12.353,16

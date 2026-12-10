@@ -1,0 +1,202 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m smarteta.ingest
+    deps:
+    - path: smarteta/ingest.py
+      hash: md5
+      md5: 09daeabb8c4962a95321837401c976c5
+      size: 809
+    params:
+      params.yaml:
+        data.months:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+        - 7
+        - 8
+        - 9
+        - 10
+        data.year: 2024
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: eef0ba04924b582daa73f32d1087a15b.dir
+      size: 570831250
+      nfiles: 11
+  prepare:
+    cmd: python -m smarteta.prepare
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: eef0ba04924b582daa73f32d1087a15b.dir
+      size: 570831250
+      nfiles: 11
+    - path: smarteta/prepare.py
+      hash: md5
+      md5: c3fff434fcae619b57f93825fcf5fa1e
+      size: 2766
+    - path: smarteta/validate.py
+      hash: md5
+      md5: cb672177756eb7a35349dce16f6093fd
+      size: 1758
+    params:
+      params.yaml:
+        data:
+          year: 2024
+          months:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          base_url: https://d37ci6vzurychx.cloudfront.net/trip-data
+          zone_url: 
+            https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+          min_minutes: 1
+          max_minutes: 180
+          sample_per_month: 200000
+          seed: 42
+        split:
+          train_months:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          val_months:
+          - 7
+          - 8
+          test_months:
+          - 9
+          - 10
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 74879632786d0fa015a194e50cb4dd63.dir
+      size: 20660051
+      nfiles: 3
+    - path: reports/validation_report.json
+      hash: md5
+      md5: ed0124ebfccb2b91cc55a1f0e2e16fe7
+      size: 7763
+  features:
+    cmd: python -m smarteta.features
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: c6e727a9b74b8f47ed8ce27895d75a79
+      size: 12294064
+    - path: smarteta/features.py
+      hash: md5
+      md5: 711f53b6062c82270150892c34d3a714
+      size: 4546
+    params:
+      params.yaml:
+        features:
+          min_pair_count: 5
+    outs:
+    - path: data/features
+      hash: md5
+      md5: afb7665dd7f74d1ba7ec28175c34a362.dir
+      size: 183829
+      nfiles: 5
+  train:
+    cmd: python -m smarteta.train
+    deps:
+    - path: data/features
+      hash: md5
+      md5: afb7665dd7f74d1ba7ec28175c34a362.dir
+      size: 183829
+      nfiles: 5
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: c6e727a9b74b8f47ed8ce27895d75a79
+      size: 12294064
+    - path: smarteta/features.py
+      hash: md5
+      md5: 711f53b6062c82270150892c34d3a714
+      size: 4546
+    - path: smarteta/models.py
+      hash: md5
+      md5: 9935569543edd38ad04da8ac43deff0d
+      size: 4045
+    - path: smarteta/train.py
+      hash: md5
+      md5: 8fdcd972ce6bea272e590263827f41b5
+      size: 1885
+    params:
+      params.yaml:
+        train:
+          ridge_alpha: 1.0
+          lgbm:
+            objective: l1
+            n_estimators: 600
+            learning_rate: 0.05
+            num_leaves: 127
+            min_child_samples: 50
+            subsample: 0.8
+            subsample_freq: 1
+            colsample_bytree: 0.8
+            seed: 42
+    outs:
+    - path: models/candidates
+      hash: md5
+      md5: cf06054e012fcce6dc2eb59098c5200f.dir
+      size: 11184271
+      nfiles: 5
+  evaluate:
+    cmd: python -m smarteta.evaluate
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: a841f32a0266d67b8588c2ee777cc8f0
+      size: 4182318
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: d4a163036128b7867dbe050f73491e6b
+      size: 4183669
+    - path: models/candidates
+      hash: md5
+      md5: cf06054e012fcce6dc2eb59098c5200f.dir
+      size: 11184271
+      nfiles: 5
+    - path: smarteta/evaluate.py
+      hash: md5
+      md5: be7dbc41801441aa512d75008a8d37c3
+      size: 2922
+    - path: smarteta/metrics.py
+      hash: md5
+      md5: f51891fad543e1cb23ad6f03465d83d0
+      size: 525
+    outs:
+    - path: models/best
+      hash: md5
+      md5: ff2d0e1611b5e641f57d1ab405dc2b1d.dir
+      size: 9225396
+      nfiles: 2
+    - path: reports/metrics.json
+      hash: md5
+      md5: a8bddd41bbe515c3e88172907f220f8d
+      size: 741
+    - path: reports/results.csv
+      hash: md5
+      md5: 50ad11340862e66fe5725f9626c4b2f7
+      size: 274
+    - path: reports/results.md
+      hash: md5
+      md5: 549ccb568b926b918d38c71f70f40624
+      size: 690
+    - path: reports/results_by_borough.csv
+      hash: md5
+      md5: 89db77ce446bacbcb1745d159e5f95e6
+      size: 1915

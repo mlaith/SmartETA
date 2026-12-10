@@ -1,0 +1,67 @@
+# The pipeline as a graph of stages. `dvc repro` runs whatever is out of date.
+# Run it with the virtual environment activated, so `python` is the venv's Python.
+stages:
+  ingest:
+    cmd: python -m smarteta.ingest
+    deps:
+      - smarteta/ingest.py
+    params:
+      - data.year
+      - data.months
+    outs:
+      - data/raw:
+          persist: true     # keep already-downloaded files; ingest skips them
+  prepare:
+    cmd: python -m smarteta.prepare
+    deps:
+      - data/raw
+      - smarteta/prepare.py
+      - smarteta/validate.py
+    params:
+      - data
+      - split
+    outs:
+      - data/processed
+    metrics:
+      - reports/validation_report.json:
+          cache: false
+  features:
+    cmd: python -m smarteta.features
+    deps:
+      - data/processed/train.parquet
+      - smarteta/features.py
+    params:
+      - features
+    outs:
+      - data/features
+  train:
+    cmd: python -m smarteta.train
+    deps:
+      - data/processed/train.parquet
+      - data/features
+      - smarteta/train.py
+      - smarteta/models.py
+      - smarteta/features.py
+    params:
+      - train
+    outs:
+      - models/candidates
+  evaluate:
+    cmd: python -m smarteta.evaluate
+    deps:
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+      - models/candidates
+      - smarteta/evaluate.py
+      - smarteta/metrics.py
+    outs:
+      - models/best
+      - reports/results.csv:
+          cache: false
+      - reports/results.md:
+          cache: false
+      - reports/results_by_borough.csv:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false
