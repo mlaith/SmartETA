@@ -7,21 +7,25 @@ import mlflow
 import pandas as pd
 
 from smarteta import tracking
-from smarteta.config import MODELS, PROCESSED, load_params
+from smarteta.config import MODELS, load_params
+from smarteta.context import CONTEXT, TRAFFIC, WEATHER
 from smarteta.features import load_stats, load_zones
 from smarteta.models import GlobalMedian, LightGBMETA, PairHourMedian, RidgeETA
 
 CANDIDATES = MODELS / "candidates"
+# The feature-value experiment: same model and settings, only the inputs differ.
+VARIANTS = {"lightgbm": [], "lightgbm_weather": WEATHER, "lightgbm_traffic": TRAFFIC,
+            "lightgbm_weather_traffic": WEATHER + TRAFFIC}
 
 
 def main() -> None:
     params = load_params()
     CANDIDATES.mkdir(parents=True, exist_ok=True)
-    train = pd.read_parquet(PROCESSED / "train.parquet")
+    train = pd.read_parquet(CONTEXT / "train.parquet")
     zones, stats = load_zones(), load_stats()
     models = [GlobalMedian(zones, stats), PairHourMedian(zones, stats),
               RidgeETA(zones, stats, alpha=params["train"]["ridge_alpha"]),
-              LightGBMETA(zones, stats, params["train"]["lgbm"])]
+              *(LightGBMETA(zones, stats, params["train"]["lgbm"], name, extra) for name, extra in VARIANTS.items())]
 
     tracking.setup()
     runs = {}
@@ -37,7 +41,8 @@ def main() -> None:
                                "seed": params["data"]["seed"]})
             if m.name == "ridge":
                 mlflow.log_param("alpha", m.alpha)
-            if m.name == "lightgbm":
+            if m.name in VARIANTS:
+                mlflow.log_param("extra_features", ",".join(m.extra) or "none")
                 mlflow.log_params({f"lgbm_{k}": v for k, v in params["train"]["lgbm"].items()})
             mlflow.log_metric("fit_seconds", fit_s)
             mlflow.log_artifact(str(path))

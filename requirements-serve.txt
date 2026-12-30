@@ -9,6 +9,7 @@ prometheus-client==0.27.0
 pyarrow==26.0.1
 pydantic==2.14.4
 PyYAML==6.0.4
+redis==8.2.1
 scikit-learn==1.10.0
 scipy==1.18.1
 starlette==1.10.0

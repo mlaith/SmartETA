@@ -12,6 +12,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        run: pip install -r requirements-serve.txt pytest httpx
+        run: pip install -r requirements-serve.txt pytest httpx fakeredis
       - name: Run tests
         run: pytest -q

@@ -14,11 +14,12 @@ spec:
     spec:
       containers:
         - name: api
-          image: smarteta-api:0.2
+          image: smarteta-api:0.3
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8000}]
           env:
             - {name: OMP_NUM_THREADS, value: "1"}     # LightGBM would otherwise start one thread per host core
+            - {name: REDIS_URL, value: "redis://redis:6379/0"}
           readinessProbe:                             # 503 until the model is loaded
             httpGet: {path: /health, port: 8000}
             periodSeconds: 3

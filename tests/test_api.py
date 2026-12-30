@@ -1,24 +1,37 @@
+from datetime import datetime
+
+import fakeredis
 import joblib
 import pytest
+import redis
 from fastapi.testclient import TestClient
 
+from smarteta.context import TRAFFIC, WEATHER
 from smarteta.features import fit_pair_stats
-from smarteta.models import PairHourMedian
+from smarteta.models import LightGBMETA
+from smarteta.online import OnlineStore
+
+TRIP = {"pickup_zone": 3, "dropoff_zone": 4, "pickup_datetime": "2024-09-01T10:02:00"}
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch, zones, train_df):
     # Train a tiny model so the API test never needs the real data.
-    joblib.dump(PairHourMedian(zones, fit_pair_stats(train_df)), tmp_path / "model.joblib")
+    params = {"n_estimators": 5, "num_leaves": 4, "min_child_samples": 5}
+    model = LightGBMETA(zones, fit_pair_stats(train_df), params, extra=WEATHER + TRAFFIC)
+    model.fit(train_df).fit_interval(train_df, train_df)
+    model.fallback = LightGBMETA(zones, model.stats, params, "plain").fit(train_df).fit_interval(train_df, train_df)
+    joblib.dump(model, tmp_path / "model.joblib")
     import smarteta.api.main as api
     monkeypatch.setattr(api, "MODEL_DIR", tmp_path)
+    monkeypatch.delenv("REDIS_URL", raising=False)
     api._state.clear()
     return TestClient(api.app)
 
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "pair_hour_median"}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "lightgbm"}
 
 
 def test_health_fails_without_model(client, tmp_path):
@@ -26,13 +39,32 @@ def test_health_fails_without_model(client, tmp_path):
     assert client.get("/health").status_code == 503
 
 
-def test_predict_ok(client):
-    r = client.post("/predict", json={"pickup_zone": 3, "dropoff_zone": 4,
-                                      "pickup_datetime": "2024-09-01T10:00:00"})
+def test_predict_without_live_data(client):
+    r = client.post("/predict", json=TRIP)
     assert r.status_code == 200
     body = r.json()
-    assert body["model"] == "pair_hour_median" and 1 <= body["eta_minutes"] <= 180
+    assert 1 <= body["low_minutes"] <= body["eta_minutes"] <= body["high_minutes"] <= 180
     assert body["arrival_time"].startswith("2024-09-01T10:") and body["model_version"] == "unknown"
+    assert body["traffic_source"] == "none" and body["weather_used"] is False and body["model"] == "plain"
+
+
+def test_predict_uses_live_data_and_survives_redis_failure(client):
+    import smarteta.api.main as api
+    client.get("/health")                                   # loads the model
+    m, r = api._state["model"], fakeredis.FakeRedis()
+    store = api._state["store"] = OnlineStore(r, m.zones, m.stats)
+    for _ in range(12):
+        store.add_trip(3, 4, datetime(2024, 9, 1, 9, 40), datetime(2024, 9, 1, 9, 55))
+    store.add_weather(store.station[3], datetime(2024, 9, 1, 9, 51), datetime(2024, 9, 1, 10, 1),
+                      {"temp_c": 20.0, "wind_ms": 3.0, "visibility_km": 16.0, "precip_mm": 0.0})
+    body = client.post("/predict", json=TRIP).json()
+    assert body["traffic_source"] == "zone" and body["weather_used"] is True and body["model"] == "lightgbm"
+
+    def broken(*a, **k):
+        raise redis.ConnectionError
+    store.features = broken
+    r = client.post("/predict", json=TRIP)
+    assert r.status_code == 200 and r.json()["traffic_source"] == "none" and r.json()["model"] == "plain"
 
 
 def test_metrics_count_requests_by_route_and_status(client):

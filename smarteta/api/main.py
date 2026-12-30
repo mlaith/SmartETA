@@ -1,4 +1,7 @@
-"""FastAPI service: POST /predict returns the expected trip duration in minutes."""
+"""FastAPI service: POST /predict returns the expected trip duration, an 80% range and the arrival time.
+
+Live weather and traffic come from Redis (REDIS_URL). Without them the model still answers, from route and time alone.
+"""
 import json
 import os
 import time
@@ -6,16 +9,18 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import joblib
-import pandas as pd
+import redis
 from fastapi import FastAPI, HTTPException, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
 from smarteta.config import MODELS
+from smarteta.context import LEVELS
+from smarteta.online import OnlineStore
 
-MODEL_DIR = Path(os.environ.get("SMARTETA_MODEL_DIR", MODELS / "best"))
+MODEL_DIR = Path(os.environ.get("SMARTETA_MODEL_DIR", MODELS / "serving"))
 
-app = FastAPI(title="SmartETA", version="0.2.0")
+app = FastAPI(title="SmartETA", version="0.3.0")
 _state: dict = {}
 
 # The _count series of this histogram also gives throughput and the error rate.
@@ -23,6 +28,9 @@ LATENCY = Histogram("smarteta_request_seconds", "Request latency by route and st
                     buckets=(.005, .01, .02, .03, .05, .075, .1, .15, .25, .5, 1, 2.5))
 PREDICTED = Histogram("smarteta_predicted_minutes", "Distribution of served ETAs",
                       buckets=(5, 10, 15, 20, 30, 45, 60, 90, 180))
+LIVE = Counter("smarteta_live_features_total", "Where the live inputs of each prediction came from", ["kind", "source"])
+WEATHER_AGE = Histogram("smarteta_weather_age_minutes", "Age of the weather report used",
+                        buckets=(15, 30, 45, 60, 75, 90, 120, 180))
 
 
 @app.middleware("http")
@@ -46,9 +54,13 @@ class TripRequest(BaseModel):
 
 class TripResponse(BaseModel):
     eta_minutes: float
+    low_minutes: float = Field(description="80% of trips should fall between low and high")
+    high_minutes: float
     arrival_time: datetime
     model: str
     model_version: str
+    traffic_source: str = Field(description="zone, borough_pair or city; none = no live traffic used")
+    weather_used: bool
 
 
 def get_model():
@@ -56,9 +68,16 @@ def get_model():
         path = MODEL_DIR / "model.joblib"
         if not path.exists():
             raise HTTPException(503, f"model file not found: {path}")
-        _state["model"] = joblib.load(path)
+        model = joblib.load(path)
         meta = MODEL_DIR / "model.json"
         _state["meta"] = json.loads(meta.read_text()) if meta.exists() else {}
+        if url := os.environ.get("REDIS_URL"):
+            # Short timeouts: a slow Redis must cost accuracy, not availability.
+            client = redis.Redis.from_url(url, socket_timeout=0.1, socket_connect_timeout=0.1)
+            _state["store"] = OnlineStore(client, model.zones, model.stats)
+        for m in filter(None, (model, getattr(model, "fallback", None))):
+            m.predict_one(1, 1, datetime(2024, 1, 1), {})   # build lookup tables now, not in the first user request
+        _state["model"] = model   # last: its presence means everything above is ready
     return _state["model"]
 
 
@@ -73,12 +92,32 @@ def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
+def live_features(pu: int, do: int, when: datetime) -> dict:
+    if "store" not in _state:
+        return {}
+    try:
+        return _state["store"].features(pu, do, when)
+    except redis.RedisError:
+        LIVE.labels("redis", "error").inc()
+        return {}
+
+
 @app.post("/predict", response_model=TripResponse)
 def predict(req: TripRequest):
     m = get_model()
-    df = pd.DataFrame({"PULocationID": [req.pickup_zone], "DOLocationID": [req.dropoff_zone],
-                       "pickup_datetime": [pd.Timestamp(req.pickup_datetime).tz_localize(None)]})
-    eta = round(float(m.predict(df)[0]), 2)
+    when = req.pickup_datetime.replace(tzinfo=None)
+    live = live_features(req.pickup_zone, req.dropoff_zone, when)
+    source = [*LEVELS, "none"][int(live.get("traffic_level", len(LEVELS)))]
+    if source == "none" and hasattr(m, "fallback"):
+        m = m.fallback
+    low, eta, high = m.predict_one(req.pickup_zone, req.dropoff_zone, when, live)
+    age = live.get("weather_age_min", float("nan"))
+    LIVE.labels("traffic", source).inc()
+    LIVE.labels("weather", "station" if age == age else "none").inc()   # NaN is not equal to itself
+    if age == age:
+        WEATHER_AGE.observe(age)
     PREDICTED.observe(eta)
-    return TripResponse(eta_minutes=eta, arrival_time=req.pickup_datetime + timedelta(minutes=eta), model=m.name,
-                        model_version=_state["meta"].get("mlflow_run_id", "unknown")[:8])
+    return TripResponse(eta_minutes=round(eta, 2), low_minutes=round(low, 2), high_minutes=round(high, 2),
+                        arrival_time=req.pickup_datetime + timedelta(minutes=round(eta, 2)), model=m.name,
+                        model_version=_state["meta"].get("mlflow_run_id", "unknown")[:8],
+                        traffic_source=source, weather_used=age == age and "weather_age_min" in m.extra)

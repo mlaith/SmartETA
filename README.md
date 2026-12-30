@@ -6,20 +6,30 @@ after the trip (distance, fare, dropoff time) is never used as an input.
 
 ITU YZV 448E MLOps course project. Stage 1 (this README) runs end to end on a laptop.
 
-## Results so far (Stage 1)
+## Results
 
-Trained on Jan–Jun 2024, chosen on Jul–Aug (validation), reported on Sep–Oct (test).
-200,000 validated trips sampled per month (seed 42). Numbers are minutes.
+Trained on Jan–Jun 2024, chosen on Jul–Aug (validation), reported on Sep–Oct (test). Nov–Dec is held back
+for the production replay. 200,000 validated trips sampled per month (seed 42); traffic features use all 40M.
 
-| model | val MAE | val RMSE | val p90 abs err | test MAE | test RMSE | test p90 abs err |
-|---|---|---|---|---|---|---|
-| LightGBM | 3.816 | 6.064 | 8.113 | **4.217** | 6.863 | 9.281 |
-| Ridge | 4.438 | 7.007 | 9.134 | 4.819 | 7.838 | 10.288 |
-| Zone-pair × hour median | 4.486 | 8.076 | 9.325 | 5.078 | 8.949 | 11.200 |
-| Global median | 8.869 | 13.959 | 20.117 | 9.581 | 15.297 | 22.367 |
+| model | val MAE | test MAE | test RMSE | test p90 abs err |
+|---|---|---|---|---|
+| **LightGBM + traffic (served)** | **3.506** | **3.893** | 6.269 | 8.271 |
+| LightGBM + weather + traffic | 3.509 | 3.894 | 6.272 | 8.263 |
+| LightGBM (route and time only) | 3.739 | 4.118 | 6.703 | 9.031 |
+| LightGBM + weather | 3.767 | 4.105 | 6.695 | 8.952 |
+| Ridge | 4.061 | 4.476 | 7.260 | 9.611 |
+| Zone-pair × hour median | 3.955 | 4.557 | 7.637 | 10.158 |
+| Global median | 8.868 | 9.574 | 15.273 | 22.300 |
 
-Per-borough errors: `reports/results_by_borough.csv`. Validation counts: `reports/validation_report.md`.
-API latency (1,000 sequential requests, this laptop): local p50 58 ms / p95 69 ms; in Docker p50 55 ms / p95 77 ms.
+- **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
+  with the data really available, worse than the correct model's 3.89 (`reports/leakage.json`).
+- **80% interval:** covers 80.0% of test trips, average width 12.0 min; Manhattan 80%, Queens 78%, Brooklyn 81%,
+  Bronx 81% (`reports/intervals.json`).
+- **Live traffic lost:** the API switches to the plain model (4.12) instead of using the traffic model blind (4.59).
+- **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 225 / 375 / 500 requests/s
+  (`reports/scaling.json`). One client: p50 4 ms, p95 7 ms.
+
+Errors by borough, airport, time of day and rain: `reports/results_by_slice.csv`. Validation counts: `reports/validation_report.md`.
 
 ## Project layout
 
@@ -31,9 +41,13 @@ smarteta/              the Python package
   weather.py           download and clean hourly NOAA airport weather
   validate.py          data-quality rules
   prepare.py           validate + sample + chronological split
-  features.py          booking-time features, train-only zone statistics
-  models.py            the 4 models (all take raw requests, return minutes)
+  features.py          booking-time features, training-period route medians
+  context.py           weather + recent-traffic features, joined without using the future
+  online.py            the same live features in Redis, for serving
+  models.py            baselines, Ridge and LightGBM (with 80% intervals)
   train.py, evaluate.py  training and evaluation, logged to MLflow
+  interval.py          calibrated 80% interval for the best model -> models/serving
+  leakage.py           experiment: how misleading a leaky traffic feature is
   api/main.py          FastAPI service
 scripts/               latency and load benchmark, graphical abstract
 tests/                 pytest tests (run in GitHub Actions on every push)
@@ -75,7 +89,8 @@ dvc repro
 ```
 
 Stages: `ingest` (downloads ~690 MB, skipped if present) → `weather` → `prepare` (validation,
-sampling, split, ~35 s) → `features` → `train` (~1.5 min) → `evaluate`.
+sampling, split) → `features` → `context` (weather and traffic from all 40M trips) → `train` →
+`evaluate` → `interval` and `leakage`.
 
 Useful DVC commands:
 
@@ -140,10 +155,10 @@ python scripts\benchmark_latency.py -n 1000
 Start Docker Desktop first. The image contains only the serving code and the best model.
 
 ```powershell
-docker build -t smarteta-api:0.2 .
+docker build -t smarteta-api:0.3 .
 ```
 ```powershell
-docker run --rm -p 8000:8000 smarteta-api:0.2
+docker run --rm -p 8000:8000 smarteta-api:0.3
 ```
 
 ### 7. Rebuild the graphical abstract
@@ -160,8 +175,8 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 3. drop pickups outside the file's month;
 4. drop durations outside 1–180 minutes.
 
-## Stage 2 status
+## Status
 
-Done: Nov–Dec replay split, weather ingestion, K3s deployment with Prometheus metrics and alerts.
-Not done yet: weather and traffic features in the model, Redis, event replay, labelled error and
-drift monitoring, retraining and promotion.
+Done: weather and traffic features (offline and in Redis), feature and leakage experiments, calibrated intervals,
+K3s deployment with Prometheus metrics and alerts, scaling test.
+Not done yet: Nov–Dec event replay, labelled error and drift monitoring, retraining, promotion and rollback.

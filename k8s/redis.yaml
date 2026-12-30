@@ -1,0 +1,29 @@
+# Live features only: everything here can be rebuilt from the event stream, so there is no disk.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  selector:
+    matchLabels: {app: redis}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      containers:
+        - name: redis
+          image: redis:8.12-alpine
+          args: [--save, "", --appendonly, "no", --maxmemory, 256mb, --maxmemory-policy, volatile-ttl]
+          ports: [{containerPort: 6379}]
+          readinessProbe: {tcpSocket: {port: 6379}}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {memory: 384Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector: {app: redis}      # ClusterIP: reachable only inside the cluster
+  ports: [{port: 6379}]

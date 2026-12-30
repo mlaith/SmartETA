@@ -3,12 +3,16 @@
 Source: NOAA Global Hourly (ISD), public S3 bucket. It archives the same airport METAR
 reports as the Iowa Environmental Mesonet named in the proposal.
 """
+from pathlib import Path
+
 import pandas as pd
 
 from smarteta.config import DATA, load_params
 from smarteta.ingest import download
 
 EXTERNAL = DATA / "external"
+# Nearest station per zone, made once by scripts/make_zone_stations.py
+ZONE_STATION = pd.read_csv(Path(__file__).with_name("zone_station.csv"), index_col="LocationID")["station"]
 URL = "https://noaa-global-hourly-pds.s3.amazonaws.com/{year}/{station_id}.csv"
 STATIONS = {"NYC": "72505394728", "LGA": "72503014732", "JFK": "74486094789", "EWR": "72502014734"}
 PUBLISH_DELAY = pd.Timedelta(minutes=10)  # a report may be used only this long after its observation time

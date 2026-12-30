@@ -1,34 +1,58 @@
 {
   "global_median": {
-    "val_mae": 8.869,
-    "val_rmse": 13.959,
-    "val_p90_abs_err": 20.117,
-    "test_mae": 9.581,
-    "test_rmse": 15.297,
-    "test_p90_abs_err": 22.367
+    "val_mae": 8.868,
+    "val_rmse": 13.94,
+    "val_p90_abs_err": 20.05,
+    "test_mae": 9.574,
+    "test_rmse": 15.273,
+    "test_p90_abs_err": 22.3
   },
   "pair_hour_median": {
-    "val_mae": 4.486,
-    "val_rmse": 8.076,
-    "val_p90_abs_err": 9.325,
-    "test_mae": 5.078,
-    "test_rmse": 8.949,
-    "test_p90_abs_err": 11.2
+    "val_mae": 3.955,
+    "val_rmse": 6.601,
+    "val_p90_abs_err": 8.375,
+    "test_mae": 4.557,
+    "test_rmse": 7.637,
+    "test_p90_abs_err": 10.158
   },
   "ridge": {
-    "val_mae": 4.438,
-    "val_rmse": 7.007,
-    "val_p90_abs_err": 9.134,
-    "test_mae": 4.819,
-    "test_rmse": 7.837,
-    "test_p90_abs_err": 10.288
+    "val_mae": 4.061,
+    "val_rmse": 6.355,
+    "val_p90_abs_err": 8.319,
+    "test_mae": 4.476,
+    "test_rmse": 7.26,
+    "test_p90_abs_err": 9.611
   },
   "lightgbm": {
-    "val_mae": 3.816,
-    "val_rmse": 6.064,
-    "val_p90_abs_err": 8.113,
-    "test_mae": 4.217,
-    "test_rmse": 6.863,
-    "test_p90_abs_err": 9.281
+    "val_mae": 3.739,
+    "val_rmse": 5.923,
+    "val_p90_abs_err": 7.948,
+    "test_mae": 4.118,
+    "test_rmse": 6.703,
+    "test_p90_abs_err": 9.031
+  },
+  "lightgbm_weather": {
+    "val_mae": 3.767,
+    "val_rmse": 5.956,
+    "val_p90_abs_err": 8.009,
+    "test_mae": 4.105,
+    "test_rmse": 6.695,
+    "test_p90_abs_err": 8.952
+  },
+  "lightgbm_traffic": {
+    "val_mae": 3.506,
+    "val_rmse": 5.695,
+    "val_p90_abs_err": 7.382,
+    "test_mae": 3.893,
+    "test_rmse": 6.269,
+    "test_p90_abs_err": 8.271
+  },
+  "lightgbm_weather_traffic": {
+    "val_mae": 3.509,
+    "val_rmse": 5.695,
+    "val_p90_abs_err": 7.395,
+    "test_mae": 3.894,
+    "test_rmse": 6.272,
+    "test_p90_abs_err": 8.263
   }
 }

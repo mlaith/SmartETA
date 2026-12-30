@@ -15,6 +15,7 @@ stages:
     cmd: python -m smarteta.weather
     deps:
       - smarteta/weather.py
+      - smarteta/zone_station.csv
     params:
       - data.year
     outs:
@@ -31,22 +32,36 @@ stages:
       - split
     outs:
       - data/processed
+      - data/trips
     metrics:
       - reports/validation_report.json:
           cache: false
   features:
     cmd: python -m smarteta.features
     deps:
-      - data/processed/train.parquet
+      - data/trips
       - smarteta/features.py
     params:
       - features
+      - split.train_months
     outs:
       - data/features
+  context:
+    cmd: python -m smarteta.context
+    deps:
+      - data/processed
+      - data/trips
+      - data/features
+      - data/external
+      - smarteta/context.py
+      - smarteta/features.py
+      - smarteta/weather.py
+    outs:
+      - data/context
   train:
     cmd: python -m smarteta.train
     deps:
-      - data/processed/train.parquet
+      - data/context/train.parquet
       - data/features
       - smarteta/train.py
       - smarteta/models.py
@@ -58,8 +73,8 @@ stages:
   evaluate:
     cmd: python -m smarteta.evaluate
     deps:
-      - data/processed/val.parquet
-      - data/processed/test.parquet
+      - data/context/val.parquet
+      - data/context/test.parquet
       - models/candidates
       - smarteta/evaluate.py
       - smarteta/metrics.py
@@ -69,8 +84,35 @@ stages:
           cache: false
       - reports/results.md:
           cache: false
-      - reports/results_by_borough.csv:
+      - reports/results_by_slice.csv:
           cache: false
     metrics:
       - reports/metrics.json:
+          cache: false
+  interval:
+    cmd: python -m smarteta.interval
+    deps:
+      - data/context
+      - models/best
+      - models/candidates
+      - smarteta/interval.py
+      - smarteta/models.py
+      - smarteta/metrics.py
+    outs:
+      - models/serving
+    metrics:
+      - reports/intervals.json:
+          cache: false
+  leakage:                  # experiment only; its model is never saved or served
+    cmd: python -m smarteta.leakage
+    deps:
+      - data/context
+      - data/trips
+      - models/candidates
+      - smarteta/leakage.py
+      - smarteta/context.py
+    params:
+      - train.lgbm
+    metrics:
+      - reports/leakage.json:
           cache: false
