@@ -1,45 +1,51 @@
 {
-  "setup": "16 concurrent clients inside the cluster, 8 s per run, 1 CPU limit per pod, live traffic in Redis",
+  "setup": "16 concurrent clients inside the cluster, 8 s per run, 1 CPU limit per pod, live traffic in Redis; prediction log on",
   "runs": [
     {
       "replicas": 1,
-      "n": 1801,
-      "requests_per_s": 224.5,
-      "p50_ms": 66.0,
-      "p95_ms": 112.43,
+      "n": 1683,
+      "requests_per_s": 209.0,
+      "p50_ms": 71.03,
+      "p95_ms": 121.54,
       "failed": 0
     },
     {
       "replicas": 2,
-      "n": 3009,
-      "requests_per_s": 375.0,
-      "p50_ms": 40.29,
-      "p95_ms": 77.26,
+      "n": 2721,
+      "requests_per_s": 338.9,
+      "p50_ms": 45.4,
+      "p95_ms": 86.93,
       "failed": 0
     },
     {
       "replicas": 4,
-      "n": 4051,
-      "requests_per_s": 500.3,
-      "p50_ms": 28.56,
-      "p95_ms": 67.58,
+      "n": 3205,
+      "requests_per_s": 399.2,
+      "p50_ms": 35.55,
+      "p95_ms": 88.34,
       "failed": 0
     },
     {
       "replicas": 2,
-      "n": 2997,
-      "requests_per_s": 373.3,
-      "p50_ms": 41.81,
-      "p95_ms": 77.15,
+      "n": 2505,
+      "requests_per_s": 312.0,
+      "p50_ms": 47.09,
+      "p95_ms": 114.03,
       "failed": 0
     },
     {
       "replicas": 1,
-      "n": 1824,
-      "requests_per_s": 226.7,
-      "p50_ms": 66.41,
-      "p95_ms": 97.5,
+      "n": 1686,
+      "requests_per_s": 209.0,
+      "p50_ms": 72.39,
+      "p95_ms": 119.13,
       "failed": 0
     }
-  ]
+  ],
+  "single_client": {
+    "n": 1000,
+    "p50_ms": 4.82,
+    "p95_ms": 6.71,
+    "failed": 0
+  }
 }

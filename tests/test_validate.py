@@ -19,6 +19,7 @@ def test_rules_drop_each_bad_case():
         (t("2024-03-05 10:00"), t("2024-03-05 14:00"), 100, 200),   # > 180 min
         (t("2024-03-05 10:00"), t("2024-03-05 09:50"), 100, 200),   # negative
         (None, t("2024-03-05 10:20"), 100, 200),                    # missing
+        (t("2024-03-05 10:00"), t("2024-03-05 10:20"), 100, 200),   # refund: the good trip again
     ])
     clean, log = apply_rules(raw, 2024, 3)
     assert len(clean) == 1
@@ -26,6 +27,7 @@ def test_rules_drop_each_bad_case():
     removed = {r["rule"]: r["removed"] for r in log}
     assert removed["unknown zone (264/265 or not 1-263)"] == 2
     assert removed["pickup outside the file's month"] == 1
+    assert removed["repeated record of the same trip"] == 1
     assert log[-1]["remaining"] == 1
     assert sum(r["removed"] for r in log) == len(raw) - 1
 

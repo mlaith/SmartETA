@@ -4,7 +4,9 @@ Live weather and traffic come from Redis (REDIS_URL). Without them the model sti
 """
 import json
 import os
+import sys
 import time
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -62,6 +64,7 @@ class TripRequest(BaseModel):
 
 
 class TripResponse(BaseModel):
+    prediction_id: str = Field(description="Same id as in the service log, to match the prediction with the real duration later")
     eta_minutes: float
     low_minutes: float = Field(description="80% of trips should fall between low and high")
     high_minutes: float
@@ -78,8 +81,6 @@ def get_model():
         if not path.exists():
             raise HTTPException(503, f"model file not found: {path}")
         model = joblib.load(path)
-        meta = MODEL_DIR / "model.json"
-        _state["meta"] = json.loads(meta.read_text()) if meta.exists() else {}
         if url := os.environ.get("REDIS_URL"):
             # Short timeouts: a slow Redis must cost accuracy, not availability.
             client = redis.Redis.from_url(url, socket_timeout=0.1, socket_connect_timeout=0.1)
@@ -128,7 +129,13 @@ def predict(req: TripRequest):
     if age == age:
         WEATHER_AGE.observe(age)
     PREDICTED.observe(eta)
-    return TripResponse(eta_minutes=round(eta, 2), low_minutes=round(low, 2), high_minutes=round(high, 2),
+    answer = TripResponse(prediction_id=uuid.uuid4().hex, eta_minutes=round(eta, 2), low_minutes=round(low, 2), high_minutes=round(high, 2),
                         arrival_time=req.pickup_datetime + timedelta(minutes=round(eta, 2)), model=m.name,
-                        model_version=_state["meta"].get("mlflow_run_id", "unknown")[:8],
+                        model_version=getattr(m, "version", "unknown"),
                         traffic_source=source, weather_used=age == age and "weather_age_min" in m.extra)
+    # One JSON line per prediction. No client address: a route and a time are already sensitive enough.
+    # A single write: print() sends the line break separately, so parallel requests could share a line.
+    sys.stdout.write(json.dumps({"pickup_zone": req.pickup_zone, "dropoff_zone": req.dropoff_zone, "pickup_datetime": when.isoformat(),
+                      "traffic_30": live.get("traffic_30") if source != "none" else None, **answer.model_dump(mode="json")}) + "\n")
+    sys.stdout.flush()
+    return answer

@@ -96,14 +96,15 @@ class TrafficGrid:
             self.sum[lo:lo + n] += np.bincount(flat, y, n * k).reshape(n, k)
             self.count[lo:lo + n] += np.bincount(flat, minlength=n * k).reshape(n, k).astype("int32")
 
-    def lookup(self, req: pd.DataFrame, include_current: bool = False) -> pd.DataFrame:
-        """Features for each request. include_current=True also reads the unfinished bucket (leaky)."""
+    def lookup(self, req: pd.DataFrame, include_current: bool = False, lag_buckets: int = 0) -> pd.DataFrame:
+        """Features for each request. include_current=True also reads the unfinished bucket (leaky).
+        lag_buckets: the newest buckets have not arrived yet (feed is behind); the window still starts at the same time."""
         if not hasattr(self, "_cum"):
             self._cum = [np.concatenate([np.zeros((1, a.shape[1]), a.dtype), a.cumsum(axis=0, dtype=a.dtype)])
                          for a in (self.sum, self.count)]
         end = self.bucket(req["pickup_datetime"]) + int(include_current)   # buckets before `end` are complete
         cols = key_columns(req["PULocationID"], req["DOLocationID"], self.zones)
-        s, n = ({w: c[end[:, None], cols] - c[np.maximum(end - k, 0)[:, None], cols] for w, k in WINDOWS.items()}
+        s, n = ({w: c[np.maximum(end - min(lag_buckets, k), 0)[:, None], cols] - c[np.maximum(end - k, 0)[:, None], cols] for w, k in WINDOWS.items()}
                 for c in self._cum)
         return traffic_features(s, n)
 

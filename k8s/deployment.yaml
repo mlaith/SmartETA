@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: smarteta-api:0.3
+          image: smarteta-api:v1                      # first install; change it when promoting (k8s/README.md)
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8000}]
           env:

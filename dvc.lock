@@ -43,8 +43,8 @@ stages:
       size: 3084
     - path: smarteta/validate.py
       hash: md5
-      md5: cb672177756eb7a35349dce16f6093fd
-      size: 1758
+      md5: 2efc97f50a8d3ede75a03afbe7172117
+      size: 1941
     params:
       params.yaml:
         data:
@@ -89,25 +89,25 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: a0f0d1182303f614ed1faeccd94cb62e.dir
-      size: 24836067
+      md5: 6d5fcf78111b4cd8e591fd5437db6f93.dir
+      size: 24850649
       nfiles: 4
     - path: data/trips
       hash: md5
-      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
-      size: 362368430
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
       nfiles: 12
     - path: reports/validation_report.json
       hash: md5
-      md5: 249351f0914c12671abb16496d2bef7f
-      size: 9316
+      md5: 4d23258484cf187f32817015a1f429da
+      size: 10864
   features:
     cmd: python -m smarteta.features
     deps:
     - path: data/trips
       hash: md5
-      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
-      size: 362368430
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
       nfiles: 12
     - path: smarteta/features.py
       hash: md5
@@ -127,20 +127,20 @@ stages:
     outs:
     - path: data/features
       hash: md5
-      md5: 8e9cf0dea80b20f0bbfbec8a67bccd89.dir
-      size: 524172
+      md5: b50dde32713f1cddff7f5326b0229f12.dir
+      size: 523726
       nfiles: 5
   train:
     cmd: python -m smarteta.train
     deps:
     - path: data/context/train.parquet
       hash: md5
-      md5: 72ec3b65a18194a7ee9d9bb80b4db74b
-      size: 29484097
+      md5: 28f60436218fb655109d808e89161c92
+      size: 29489596
     - path: data/features
       hash: md5
-      md5: 8e9cf0dea80b20f0bbfbec8a67bccd89.dir
-      size: 524172
+      md5: b50dde32713f1cddff7f5326b0229f12.dir
+      size: 523726
       nfiles: 5
     - path: smarteta/features.py
       hash: md5
@@ -171,24 +171,24 @@ stages:
     outs:
     - path: models/candidates
       hash: md5
-      md5: 36892841e14d73b341b2268db4b1f4a1.dir
-      size: 48217020
+      md5: b5c4cef451c16951ba788403bd037d00.dir
+      size: 48204093
       nfiles: 8
   evaluate:
     cmd: python -m smarteta.evaluate
     deps:
     - path: data/context/test.parquet
       hash: md5
-      md5: f84ab97467d6fe79efa1db7ef1e76654
-      size: 10270412
+      md5: 6876aa8ac45c12970de814a1db30ac28
+      size: 10292906
     - path: data/context/val.parquet
       hash: md5
-      md5: 876e601072bdc3666672f52f48be965a
-      size: 10352256
+      md5: c053cf0e1d65e57ba32b9cd9ce04f031
+      size: 10358471
     - path: models/candidates
       hash: md5
-      md5: 36892841e14d73b341b2268db4b1f4a1.dir
-      size: 48217020
+      md5: b5c4cef451c16951ba788403bd037d00.dir
+      size: 48204093
       nfiles: 8
     - path: smarteta/evaluate.py
       hash: md5
@@ -196,30 +196,30 @@ stages:
       size: 2870
     - path: smarteta/metrics.py
       hash: md5
-      md5: dfb01241d319afdcbb4706078311cfc0
-      size: 1314
+      md5: 675c4eb13e22cb6e5b996aa9452c50fe
+      size: 2609
     outs:
     - path: models/best
       hash: md5
-      md5: ed2cb7e20404ca482f498a467883070c.dir
-      size: 10534311
+      md5: 73453b4726a6f3a688b745252e3f0282.dir
+      size: 10572276
       nfiles: 2
     - path: reports/metrics.json
       hash: md5
-      md5: 97b84731fb19c1894d950c6df0469007
+      md5: 516a1f6d1cacfec0b72463afdb05abb3
       size: 1312
     - path: reports/results.csv
       hash: md5
-      md5: 643d82412ab5664b43e32a53b686ae66
+      md5: 3e7d1f5ec4ba0c815aa7274b40b9efde
       size: 440
     - path: reports/results.md
       hash: md5
-      md5: 482ad33b599d00fccf7531ee0cc5b506
+      md5: 3adbdc826d1201f27465c7ed639316cd
       size: 1107
     - path: reports/results_by_slice.csv
       hash: md5
-      md5: c701d43cafcaa4a48fae1085e3f147b2
-      size: 10248
+      md5: 24a3803d644475a4a137fa442df00f9e
+      size: 10252
   weather:
     cmd: python -m smarteta.weather
     deps:
@@ -250,23 +250,23 @@ stages:
       nfiles: 5
     - path: data/features
       hash: md5
-      md5: 8e9cf0dea80b20f0bbfbec8a67bccd89.dir
-      size: 524172
+      md5: b50dde32713f1cddff7f5326b0229f12.dir
+      size: 523726
       nfiles: 5
     - path: data/processed
       hash: md5
-      md5: a0f0d1182303f614ed1faeccd94cb62e.dir
-      size: 24836067
+      md5: 6d5fcf78111b4cd8e591fd5437db6f93.dir
+      size: 24850649
       nfiles: 4
     - path: data/trips
       hash: md5
-      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
-      size: 362368430
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
       nfiles: 12
     - path: smarteta/context.py
       hash: md5
-      md5: 901e97bcbcc5eb94005f83b179c35b15
-      size: 7628
+      md5: 47c91837d480e4ecf80f6bda19af900d
+      size: 7808
     - path: smarteta/features.py
       hash: md5
       md5: 447657d283150c0b3af35144719cb4c8
@@ -278,35 +278,35 @@ stages:
     outs:
     - path: data/context
       hash: md5
-      md5: 5ad8225deeb1fb7a55da758455ddb1cb.dir
-      size: 60346404
+      md5: 0653e36616fb4ea60f5b5f653ab532cb.dir
+      size: 60384462
       nfiles: 4
   interval:
     cmd: python -m smarteta.interval
     deps:
     - path: data/context
       hash: md5
-      md5: 5ad8225deeb1fb7a55da758455ddb1cb.dir
-      size: 60346404
+      md5: 0653e36616fb4ea60f5b5f653ab532cb.dir
+      size: 60384462
       nfiles: 4
     - path: models/best
       hash: md5
-      md5: ed2cb7e20404ca482f498a467883070c.dir
-      size: 10534311
+      md5: 73453b4726a6f3a688b745252e3f0282.dir
+      size: 10572276
       nfiles: 2
     - path: models/candidates
       hash: md5
-      md5: 36892841e14d73b341b2268db4b1f4a1.dir
-      size: 48217020
+      md5: b5c4cef451c16951ba788403bd037d00.dir
+      size: 48204093
       nfiles: 8
     - path: smarteta/interval.py
       hash: md5
-      md5: edac2bc4cd40461f0a5bf1777695283d
-      size: 2839
+      md5: 71d4567881bfee22cc0b29631a7a57c7
+      size: 3078
     - path: smarteta/metrics.py
       hash: md5
-      md5: dfb01241d319afdcbb4706078311cfc0
-      size: 1314
+      md5: 675c4eb13e22cb6e5b996aa9452c50fe
+      size: 2609
     - path: smarteta/models.py
       hash: md5
       md5: b6ad86c5ff1f407faf1b129caf69411d
@@ -314,35 +314,35 @@ stages:
     outs:
     - path: models/serving
       hash: md5
-      md5: cdcc2fdc070d2b2fb18a54df4d7828c3.dir
-      size: 55848380
+      md5: 5eaba3a714ea0d864959585266682b6d.dir
+      size: 55905912
       nfiles: 2
     - path: reports/intervals.json
       hash: md5
-      md5: 8b469064a3d229883ddf90f248d61a66
-      size: 2248
+      md5: 74ac2e069630ecb89558f0be56e285eb
+      size: 2250
   leakage:
     cmd: python -m smarteta.leakage
     deps:
     - path: data/context
       hash: md5
-      md5: 5ad8225deeb1fb7a55da758455ddb1cb.dir
-      size: 60346404
+      md5: 0653e36616fb4ea60f5b5f653ab532cb.dir
+      size: 60384462
       nfiles: 4
     - path: data/trips
       hash: md5
-      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
-      size: 362368430
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
       nfiles: 12
     - path: models/candidates
       hash: md5
-      md5: 36892841e14d73b341b2268db4b1f4a1.dir
-      size: 48217020
+      md5: b5c4cef451c16951ba788403bd037d00.dir
+      size: 48204093
       nfiles: 8
     - path: smarteta/context.py
       hash: md5
-      md5: 901e97bcbcc5eb94005f83b179c35b15
-      size: 7628
+      md5: 47c91837d480e4ecf80f6bda19af900d
+      size: 7808
     - path: smarteta/leakage.py
       hash: md5
       md5: 548aa1a56789a5a1c7b9a4c269501573
@@ -362,19 +362,19 @@ stages:
     outs:
     - path: reports/leakage.json
       hash: md5
-      md5: 7cc029eb36116e00a169b783a027f7b9
-      size: 306
+      md5: 0f5705af44292cb022938076180f9998
+      size: 308
   replay_data:
     cmd: python -m smarteta.replay_data
     deps:
     - path: data/context/replay.parquet
       hash: md5
-      md5: 590f4de3d54f448ba0253444c6cfba3d
-      size: 10239639
+      md5: 9bff8afebf7c90fef8b252d2fcf723b8
+      size: 10243489
     - path: data/context/train.parquet
       hash: md5
-      md5: 72ec3b65a18194a7ee9d9bb80b4db74b
-      size: 29484097
+      md5: 28f60436218fb655109d808e89161c92
+      size: 29489596
     - path: data/external
       hash: md5
       md5: 1b5acb38f5d4fedfb6d14b5aa00fee72.dir
@@ -382,12 +382,12 @@ stages:
       nfiles: 5
     - path: data/trips
       hash: md5
-      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
-      size: 362368430
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
       nfiles: 12
     - path: reports/metrics.json
       hash: md5
-      md5: 97b84731fb19c1894d950c6df0469007
+      md5: 516a1f6d1cacfec0b72463afdb05abb3
       size: 1312
     - path: smarteta/monitoring.py
       hash: md5
@@ -400,6 +400,116 @@ stages:
     outs:
     - path: data/replay
       hash: md5
-      md5: fb56cbab38511603a0ad1552997494f8.dir
-      size: 97944469
+      md5: 027c00836dce4239df65179fafa879af.dir
+      size: 97384440
       nfiles: 4
+  retrain:
+    cmd: python -m smarteta.retrain
+    deps:
+    - path: data/context
+      hash: md5
+      md5: 0653e36616fb4ea60f5b5f653ab532cb.dir
+      size: 60384462
+      nfiles: 4
+    - path: models/serving
+      hash: md5
+      md5: 5eaba3a714ea0d864959585266682b6d.dir
+      size: 55905912
+      nfiles: 2
+    - path: smarteta/features.py
+      hash: md5
+      md5: 447657d283150c0b3af35144719cb4c8
+      size: 5304
+    - path: smarteta/interval.py
+      hash: md5
+      md5: 71d4567881bfee22cc0b29631a7a57c7
+      size: 3078
+    - path: smarteta/metrics.py
+      hash: md5
+      md5: 675c4eb13e22cb6e5b996aa9452c50fe
+      size: 2609
+    - path: smarteta/models.py
+      hash: md5
+      md5: b6ad86c5ff1f407faf1b129caf69411d
+      size: 7860
+    - path: smarteta/retrain.py
+      hash: md5
+      md5: 9b3b44d8f4f872d14f3f0f4975d8ba64
+      size: 5063
+    params:
+      params.yaml:
+        retrain:
+          train_months:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          calibrate_months:
+          - 10
+          gate_months:
+          - 11
+          report_months:
+          - 12
+          max_borough_regression: 0.05
+          min_borough_trips: 500
+        train.lgbm:
+          objective: l1
+          n_estimators: 600
+          learning_rate: 0.05
+          num_leaves: 127
+          min_child_samples: 50
+          subsample: 0.8
+          subsample_freq: 1
+          colsample_bytree: 0.8
+          seed: 42
+    outs:
+    - path: models/challenger
+      hash: md5
+      md5: 04f0d1024ef2c22c84745b3d36862000.dir
+      size: 57438935
+      nfiles: 2
+    - path: reports/retrain.json
+      hash: md5
+      md5: 759b33003086020f8e8521b4ba190955
+      size: 3358
+  robustness:
+    cmd: python -m smarteta.robustness
+    deps:
+    - path: data/context
+      hash: md5
+      md5: 0653e36616fb4ea60f5b5f653ab532cb.dir
+      size: 60384462
+      nfiles: 4
+    - path: data/trips
+      hash: md5
+      md5: 5536284ec106d70853c97fc1252d2141.dir
+      size: 359632390
+      nfiles: 12
+    - path: models/candidates
+      hash: md5
+      md5: b5c4cef451c16951ba788403bd037d00.dir
+      size: 48204093
+      nfiles: 8
+    - path: models/serving
+      hash: md5
+      md5: 5eaba3a714ea0d864959585266682b6d.dir
+      size: 55905912
+      nfiles: 2
+    - path: smarteta/context.py
+      hash: md5
+      md5: 47c91837d480e4ecf80f6bda19af900d
+      size: 7808
+    - path: smarteta/robustness.py
+      hash: md5
+      md5: 7934682125e7de124bfd732506e08881
+      size: 3142
+    outs:
+    - path: reports/robustness.json
+      hash: md5
+      md5: 89e42b8d5ecbfeacdb5814fcaefc4754
+      size: 2211

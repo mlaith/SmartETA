@@ -107,7 +107,8 @@ def by_period(done: list, freq: str, reference: dict | None = None) -> list[dict
     return out
 
 
-def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_seconds: float = 0) -> dict:
+def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_seconds: float = 0,
+        outage: tuple | None = None) -> dict:
     trips, weather, req, reference = data["trips"], data["weather"], data["requests"], data["reference"]
     start, end = pd.Timestamp(start), pd.Timestamp(end)
     t = req["pickup_datetime"]
@@ -126,14 +127,21 @@ def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_
     pending, done, worst, failed, missing = [], [], 0.0, 0, 0
     compare_from = start
     store.r.set("replay:marker", 1)       # gone if Redis restarts, which also loses the last hour of traffic
+    # Redis may still hold this period from an earlier replay, which would hide an outage.
+    first, last = (int(x.timestamp()) // 300 for x in (start - pd.Timedelta("2h"), end))
+    store.r.delete(*(f"traffic:{b}" for b in range(first, last + 1)))
     for w in reports[between(avail, start - pd.Timedelta("4h"), start)]:
         store.add_weather(w["station"], w["observed_at"], w["available_at"], w)
     with ThreadPoolExecutor(4) as pool:
         for i, now in enumerate(pd.date_range(start - pd.Timedelta("1h"), end, freq=TICK, inclusive="left")):
             began = time.perf_counter()
             finished = trips.iloc[between(ended, now - TICK, now)]
-            store.put_bucket(now - TICK, finished)
-            if len(finished):
+            down = outage is not None and outage[0] <= now < outage[1]
+            if not down:
+                store.put_bucket(now - TICK, finished)
+            else:
+                compare_from = now + TRAFFIC_WINDOW      # live features differ on purpose until the gap has left the window
+            if len(finished) and not down:
                 AGE.set((now - finished["ended"].iloc[-1]).total_seconds())
             else:
                 AGE.inc(TICK.total_seconds())
@@ -168,7 +176,8 @@ def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_
     done += pending       # trips still on the road at the end: their labels arrive after the last tick
     all_rows = pd.DataFrame(done)
     return {"start": str(start), "end": str(end), "predictions": len(done), "failed": failed, "missing_live_data": missing,
-            "max_live_vs_offline_feature_gap": worst, "reference_test_mae": reference["test_mae"],
+            "max_live_vs_offline_feature_gap": worst if np.isfinite(worst) else None,   # infinity is not valid JSON
+            "reference_test_mae": reference["test_mae"],
             "overall": {k: round(v, 3) for k, v in labelled(all_rows).items()},
             "by_borough": {b: {"n": len(g), **{k: round(v, 3) for k, v in labelled(g).items()}}
                            for b, g in all_rows.groupby("pickup_borough")},
@@ -181,7 +190,10 @@ def main() -> None:
     ap.add_argument("--end", default="2025-01-01")
     ap.add_argument("--per-day", type=int, default=1500, help="predictions per simulated day; traffic always uses all trips")
     ap.add_argument("--tick-seconds", type=float, default=0, help="real seconds per 5 simulated minutes; 0 = full speed")
+    ap.add_argument("--outage-start", type=pd.Timestamp, help="simulated time at which the traffic feed stops")
+    ap.add_argument("--outage-minutes", type=int, default=60)
     a = ap.parse_args()
+    outage = (a.outage_start, a.outage_start + pd.Timedelta(minutes=a.outage_minutes)) if a.outage_start else None
     folder = DATA / "replay"
     data = {n: pd.read_parquet(folder / f"{n}.parquet") for n in ("trips", "weather", "requests")}
     data["reference"] = json.loads((folder / "reference.json").read_text())
@@ -190,7 +202,7 @@ def main() -> None:
     client = redis.Redis.from_url(os.environ["REDIS_URL"], socket_timeout=5, socket_connect_timeout=5, retry=Retry(ConstantBackoff(2), 60))
     store = OnlineStore(client, model.zones, model.stats)
     start_http_server(8001)
-    print("REPORT " + json.dumps(run(store, Api(os.environ["API_URL"]).predict, data, a.start, a.end, a.per_day, a.tick_seconds)), flush=True)
+    print("REPORT " + json.dumps(run(store, Api(os.environ["API_URL"]).predict, data, a.start, a.end, a.per_day, a.tick_seconds, outage)), flush=True)
     time.sleep(15)        # let Prometheus read the final values
 
 

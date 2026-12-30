@@ -52,6 +52,16 @@ def test_replay_scores_every_trip_without_skew(zones):
     out = run(store, restart, data, "2024-11-10 01:00", "2024-11-10 03:00", per_day=10**6)
     assert late and out["missing_live_data"] > 0 and out["max_live_vs_offline_feature_gap"] < 1e-5
 
+    # Second run on the same Redis with the feed down: the first run's traffic must not hide the outage.
+    seen = []
+    def predict(r):
+        seen.append(store.features(r.PULocationID, r.DOLocationID, r.pickup_datetime)["traffic_count_60"])
+        return answer
+    down = (pd.Timestamp("2024-11-10"), pd.Timestamp("2024-11-11"))
+    out = run(store, predict, data, "2024-11-10 01:00", "2024-11-10 02:00", per_day=2400, outage=down)
+    assert seen and max(seen) == 0
+    assert out["max_live_vs_offline_feature_gap"] == 0          # an outage is not skew
+
 
 def test_idle_connection_closed_by_the_server_is_not_a_failed_prediction():
     class Handler(BaseHTTPRequestHandler):

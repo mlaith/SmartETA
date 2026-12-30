@@ -1,0 +1,33 @@
+{
+ "load": "4 clients, 2 replicas, one pod deleted at a time",
+ "normal": {
+  "deletions": 3,
+  "requests": 2370,
+  "failed": 0,
+  "answers": {
+   "200": 2370
+  },
+  "p95_ms": 66,
+  "max_ms": 685,
+  "seconds_until_2_ready_pods": [
+   10.1,
+   10.0,
+   10.8
+  ]
+ },
+ "forced": {
+  "deletions": 3,
+  "requests": 2252,
+  "failed": 0,
+  "answers": {
+   "200": 2252
+  },
+  "p95_ms": 69,
+  "max_ms": 210,
+  "seconds_until_2_ready_pods": [
+   9.8,
+   9.8,
+   8.7
+  ]
+ }
+}

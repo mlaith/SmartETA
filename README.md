@@ -13,28 +13,39 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
 
 | model | val MAE | test MAE | test RMSE | test p90 abs err |
 |---|---|---|---|---|
-| **LightGBM + traffic (served)** | **3.506** | **3.893** | 6.269 | 8.271 |
-| LightGBM + weather + traffic | 3.509 | 3.894 | 6.272 | 8.263 |
-| LightGBM (route and time only) | 3.739 | 4.118 | 6.703 | 9.031 |
-| LightGBM + weather | 3.767 | 4.105 | 6.695 | 8.952 |
-| Ridge | 4.061 | 4.476 | 7.260 | 9.611 |
-| Zone-pair × hour median | 3.955 | 4.557 | 7.637 | 10.158 |
-| Global median | 8.868 | 9.574 | 15.273 | 22.300 |
+| **LightGBM + traffic (served)** | **3.494** | **3.895** | 6.235 | 8.306 |
+| LightGBM + weather + traffic | 3.496 | 3.897 | 6.245 | 8.303 |
+| LightGBM (route and time only) | 3.714 | 4.113 | 6.657 | 9.037 |
+| LightGBM + weather | 3.752 | 4.104 | 6.656 | 8.980 |
+| Ridge | 4.041 | 4.467 | 7.220 | 9.597 |
+| Zone-pair × hour median | 3.946 | 4.552 | 7.589 | 10.133 |
+| Global median | 8.845 | 9.564 | 15.231 | 22.233 |
 
 - **Weather does not help once traffic is known:** rain slows trips by only 2–4%, single trips vary by about 37%, and the
-  traffic feature already shows the same 3–4% slowdown. Temperature mostly stands in for the month
-  (`reports/weather_analysis.json`, from `scripts/analyze_weather.py`).
-- **Simulated production (Nov–Dec replay):** 91,500 live predictions, none failed. MAE 4.01 (test: 3.89), interval coverage
-  79.4%. Error passed the alert limit (20% above test) on 4 of 61 days, worst on 11–12 December (5.3–5.4), when trips ran
+  traffic feature already shows the same slowdown. Even on the 8 rainiest Nov–Dec days, adding weather to the traffic
+  model does not help (4.36 against 4.33). Without traffic it helps a little on those days: 4.87 → 4.79
+  (`reports/weather_analysis.json`, `reports/robustness.json`).
+- **Simulated production (Nov–Dec replay):** 91,500 live predictions, none failed. MAE 4.02 (test: 3.90), interval coverage
+  79.2%. Error passed the alert limit (20% above test) on 3 of 61 days, worst on 12 December (5.27), when trips ran
   longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it
   (`reports/replay.json`).
 - **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
-  with the data really available, worse than the correct model's 3.89 (`reports/leakage.json`).
-- **80% interval:** covers 80.0% of test trips, average width 12.0 min; Manhattan 80%, Queens 78%, Brooklyn 81%,
-  Bronx 81% (`reports/intervals.json`).
-- **Live traffic lost:** the API switches to the plain model (4.12) instead of using the traffic model blind (4.59).
-- **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 225 / 375 / 500 requests/s
-  (`reports/scaling.json`). One client: p50 4 ms, p95 7 ms.
+  with the data really available, worse than the correct model's 3.90 (`reports/leakage.json`).
+- **80% interval:** covers 79.8% of test trips, average width 11.9 min; Manhattan 80%, Queens 79%, Brooklyn 81%,
+  Bronx 82% (`reports/intervals.json`).
+- **Live traffic lost:** the API switches to the plain model (4.11) instead of using the traffic model blind (4.57).
+  A feed that is only late costs little: 3.92 at 15 minutes behind, 3.96 at 25 (`reports/robustness.json`).
+- **Retraining:** a model retrained on Jan–Sep beat the current one on November (3.758 against 3.769), and none of the
+  four boroughs with at least 500 trips got worse, so it passed the promotion gate. Newark (3 trips) and Staten Island (7)
+  are too small to judge. Its backup model for lost traffic passed the same gate (3.968 against 4.024). In December, which had no say in the decision, it was also slightly better:
+  4.223 against 4.248. December is hard for both, so retraining alone does not fix it (`reports/retrain.json`).
+- **Promotion and rollback:** about 13 s and 9 s on Kubernetes; none of 2,427 requests sent meanwhile failed
+  (`reports/rollout.json`). In a one-hour traffic outage the API kept answering with the plain model, and the
+  stale-traffic alert fired. That day was already hard without the outage, so its high error is not caused by it (`reports/replay_outage.json`).
+- **Pod loss:** with 2 replicas under load, none of 4,622 requests failed while a pod was deleted six times (three normal,
+  three forced). A replacement was ready in about 10 s (`reports/pod_recovery.json`).
+- **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 210 / 325 / 400 requests/s
+  (`reports/scaling.json`). One client: p50 5 ms, p95 7 ms.
 
 Errors by borough, airport, time of day and rain: `reports/results_by_slice.csv`. Validation counts: `reports/validation_report.md`.
 
@@ -55,6 +66,9 @@ smarteta/              the Python package
   train.py, evaluate.py  training and evaluation, logged to MLflow
   interval.py          calibrated 80% interval for the best model -> models/serving
   replay.py            replays Nov–Dec through the live system; labelled error and drift (monitoring.py)
+  retrain.py           trains on newer months and applies the promotion gate
+  registry.py          model versions: add, promote, rollback
+  robustness.py        experiments: late traffic feed, rainy days
   leakage.py           experiment: how misleading a leaky traffic feature is
   api/main.py          FastAPI service
 scripts/               latency and load benchmark, graphical abstract
@@ -98,7 +112,7 @@ dvc repro
 
 Stages: `ingest` (downloads ~690 MB, skipped if present) → `weather` → `prepare` (validation,
 sampling, split) → `features` → `context` (weather and traffic from all 40M trips) → `train` →
-`evaluate` → `interval` and `leakage`.
+`evaluate` → `interval`, `leakage`, `replay_data`, `retrain` and `robustness`.
 
 Useful DVC commands:
 
@@ -160,13 +174,17 @@ python scripts\benchmark_latency.py -n 1000
 
 ### 6. Run the API in Docker
 
-Start Docker Desktop first. The image contains only the serving code and the best model.
+Start Docker Desktop first. The image contains only the serving code and the model that is
+`champion` in the registry, so register the model first (once).
 
 ```powershell
-docker build -t smarteta-api:0.3 .
+python -m smarteta.registry add models/serving
 ```
 ```powershell
-docker run --rm -p 8000:8000 smarteta-api:0.3
+docker build -t smarteta-api:v1 .
+```
+```powershell
+docker run --rm -p 8000:8000 smarteta-api:v1
 ```
 
 ### 7. Rebuild the graphical abstract
@@ -181,10 +199,11 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 1. drop rows with a missing pickup/dropoff time or zone;
 2. drop unknown zones (264 "Unknown", 265 "Outside of NYC");
 3. drop pickups outside the file's month;
-4. drop durations outside 1–180 minutes.
+4. drop durations outside 1–180 minutes;
+5. drop repeated records of the same trip (mostly refunds, which TLC records as a second row).
 
 ## Status
 
 Done: weather and traffic features (offline and in Redis), feature and leakage experiments, calibrated intervals,
-K3s deployment with Prometheus metrics and alerts, scaling test, Nov–Dec replay with live error and drift.
-Not done yet: retraining, promotion and rollback.
+K3s deployment with Prometheus metrics and alerts, scaling test, Nov–Dec replay with live error and drift,
+retraining with a promotion gate, model registry, rollback, prediction log.

@@ -14,7 +14,15 @@ split:
   train_months: [1, 2, 3, 4, 5, 6]
   val_months: [7, 8]
   test_months: [9, 10]
-  replay_months: [11, 12]   # simulated production; never used for training or model choice
+  replay_months: [11, 12]   # simulated production; never used to build the first model
+
+retrain:                   # simulated for 1 December: only what was known by then may decide
+  train_months: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+  calibrate_months: [10]
+  gate_months: [11]        # old and new model are compared here; decides the promotion
+  report_months: [12]      # looked at only after the decision
+  max_borough_regression: 0.05
+  min_borough_trips: 500   # boroughs with fewer gate trips are too noisy to judge
 
 features:
   min_pair_count: 5        # zone pairs seen fewer times than this get no pair statistics

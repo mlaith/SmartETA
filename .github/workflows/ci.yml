@@ -12,6 +12,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        run: pip install -r requirements-serve.txt pytest httpx fakeredis
+        run: pip install -r requirements-serve.txt pytest httpx fakeredis mlflow==3.19.0
       - name: Run tests
         run: pytest -q

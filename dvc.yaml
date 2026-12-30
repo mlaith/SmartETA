@@ -128,3 +128,33 @@ stages:
       - smarteta/monitoring.py
     outs:
       - data/replay
+  retrain:                  # only trains and judges; promoting is a separate step (smarteta/registry.py)
+    cmd: python -m smarteta.retrain
+    deps:
+      - data/context
+      - models/serving
+      - smarteta/retrain.py
+      - smarteta/interval.py
+      - smarteta/features.py
+      - smarteta/models.py
+      - smarteta/metrics.py
+    params:
+      - retrain
+      - train.lgbm
+    outs:
+      - models/challenger
+    metrics:
+      - reports/retrain.json:
+          cache: false
+  robustness:
+    cmd: python -m smarteta.robustness
+    deps:
+      - data/context
+      - data/trips
+      - models/serving
+      - models/candidates
+      - smarteta/robustness.py
+      - smarteta/context.py
+    metrics:
+      - reports/robustness.json:
+          cache: false
