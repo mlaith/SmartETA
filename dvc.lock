@@ -434,8 +434,8 @@ stages:
       size: 7860
     - path: smarteta/retrain.py
       hash: md5
-      md5: f80c4a9c02a4fc6b8e5ef795fadc16cc
-      size: 4858
+      md5: 9b3b44d8f4f872d14f3f0f4975d8ba64
+      size: 5063
     params:
       params.yaml:
         retrain:
@@ -470,7 +470,7 @@ stages:
     outs:
     - path: models/challenger
       hash: md5
-      md5: 406b6c4dee375010fa2ec68cd818639f.dir
+      md5: 04f0d1024ef2c22c84745b3d36862000.dir
       size: 57438935
       nfiles: 2
     - path: reports/retrain.json
