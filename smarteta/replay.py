@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 import redis
 from prometheus_client import Counter, Gauge, start_http_server
+from redis.backoff import ConstantBackoff
+from redis.retry import Retry
 
 from smarteta.config import DATA, MODELS
 from smarteta.context import TRAFFIC, WEATHER
@@ -26,6 +28,7 @@ from smarteta.online import OnlineStore
 
 TICK = pd.Timedelta("5min")
 WINDOW = pd.Timedelta("24h")
+TRAFFIC_WINDOW = pd.Timedelta("1h")    # the longest traffic window; after a gap, features match offline again once it has passed
 DRIFT_WINDOW = pd.Timedelta("7D")      # one day is never distributed like half a year, so it would always alarm
 CLOCK = Gauge("smarteta_replay_clock_seconds", "Simulated time (NYC local, as epoch seconds)")
 MAE = Gauge("smarteta_live_mae_minutes", "MAE of trips that ended in the last 24 simulated hours", ["borough"])
@@ -34,6 +37,7 @@ REFERENCE = Gauge("smarteta_reference_mae_minutes", "Test MAE the live MAE is co
 DRIFT = Gauge("smarteta_drift_psi", "PSI against training data, last 7 simulated days", ["column"])
 SKEW = Gauge("smarteta_feature_skew_max", "Largest live-vs-offline feature difference seen so far")
 AGE = Gauge("smarteta_traffic_age_seconds", "Simulated time since the newest finished trip")
+MISSING = Counter("smarteta_replay_missing_live_data", "Predictions whose live inputs were absent although they exist offline")
 FAILED = Counter("smarteta_replay_failed_requests", "Predictions the API did not answer")
 
 
@@ -44,29 +48,39 @@ class Api:
     def predict(self, r) -> dict | None:
         body = json.dumps({"pickup_zone": int(r.PULocationID), "dropoff_zone": int(r.DOLocationID),
                            "pickup_datetime": r.pickup_datetime.isoformat()})
-        try:
-            if getattr(self.local, "conn", None) is None:
-                self.local.conn = http.client.HTTPConnection(self.host, timeout=10)
-            self.local.conn.request("POST", "/predict", body, {"Content-Type": "application/json"})
-            response = self.local.conn.getresponse()
-            data = response.read()
-            if response.status == 200:
-                return json.loads(data)
-        except (OSError, http.client.HTTPException):
-            self.local.conn = None
-        FAILED.inc()
-        return None
+        while True:
+            conn = getattr(self.local, "conn", None)
+            reused = conn is not None
+            if not reused:
+                conn = self.local.conn = http.client.HTTPConnection(self.host, timeout=10)
+            try:
+                conn.request("POST", "/predict", body, {"Content-Type": "application/json"})
+                response = conn.getresponse()
+                data = response.read()
+                if response.status == 200:
+                    return json.loads(data)
+            except (OSError, http.client.HTTPException) as e:
+                conn.close()
+                self.local.conn = None
+                # The server closes idle connections (uvicorn: after 5 s). That is no API failure: resend once on a new one.
+                if reused and isinstance(e, ConnectionError):
+                    continue
+            FAILED.inc()
+            return None
 
 
-def feature_gap(live: dict, r) -> float:
+def feature_gap(live: dict, r) -> float | None:
+    """Largest difference; None if live data is absent, which is an outage and not skew."""
     a = np.array([live[c] for c in TRAFFIC + WEATHER], dtype=float)
     b = np.array([getattr(r, c) for c in TRAFFIC + WEATHER], dtype=float)
-    if (np.isnan(a) != np.isnan(b)).any():
+    if (np.isnan(a) & ~np.isnan(b)).any():
+        return None
+    if (~np.isnan(a) & np.isnan(b)).any():
         return float("inf")
     return float(np.nanmax(np.abs(a - b)))
 
 
-def update_gauges(done: list, now: pd.Timestamp, reference: dict) -> None:
+def update_gauges(done: list, start: pd.Timestamp, now: pd.Timestamp, reference: dict) -> None:
     week = pd.DataFrame([d for d in done if d["ended"] >= now - DRIFT_WINDOW])
     recent = week[week["ended"] >= now - WINDOW] if len(week) else week
     if len(recent) < 200:
@@ -77,6 +91,8 @@ def update_gauges(done: list, now: pd.Timestamp, reference: dict) -> None:
     for b, g in recent.groupby("pickup_borough"):
         if len(g) >= 20:
             MAE.labels(b).set(labelled(g)["mae"])
+    if now - start < DRIFT_WINDOW:
+        return
     for c, v in psi(week, reference["columns"]).items():
         DRIFT.labels(c).set(v)
 
@@ -107,7 +123,9 @@ def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_
     def between(times, a, b):
         return slice(*np.searchsorted(times, [np.datetime64(a, "us"), np.datetime64(b, "us")]))
 
-    pending, done, worst, failed = [], [], 0.0, 0
+    pending, done, worst, failed, missing = [], [], 0.0, 0, 0
+    compare_from = start
+    store.r.set("replay:marker", 1)       # gone if Redis restarts, which also loses the last hour of traffic
     for w in reports[between(avail, start - pd.Timedelta("4h"), start)]:
         store.add_weather(w["station"], w["observed_at"], w["available_at"], w)
     with ThreadPoolExecutor(4) as pool:
@@ -129,7 +147,14 @@ def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_
                     failed += 1
                     continue
                 live = store.features(r.PULocationID, r.DOLocationID, r.pickup_datetime)
-                worst = max(worst, feature_gap(live, r))
+                if store.r.set("replay:marker", 1, get=True) is None:
+                    compare_from = now + TRAFFIC_WINDOW
+                gap = feature_gap(live, r)
+                if gap is None:
+                    missing += 1
+                    MISSING.inc()
+                elif now >= compare_from:
+                    worst = max(worst, gap)
                 pending.append({"pickup_datetime": r.pickup_datetime, "pickup_borough": r.pickup_borough, "hour": r.hour,
                                 "ended": r.pickup_datetime + pd.Timedelta(seconds=round(r.duration_min * 60)),
                                 "duration_min": r.duration_min, "traffic_30": live["traffic_30"], "temp_c": live["temp_c"],
@@ -138,11 +163,11 @@ def run(store: OnlineStore, predict, data: dict, start, end, per_day: int, tick_
             CLOCK.set(now.timestamp())
             SKEW.set(worst)
             if i % 12 == 0:
-                update_gauges(done, now, reference)
+                update_gauges(done, start, now, reference)
             time.sleep(max(0, tick_seconds - (time.perf_counter() - began)))
     done += pending       # trips still on the road at the end: their labels arrive after the last tick
     all_rows = pd.DataFrame(done)
-    return {"start": str(start), "end": str(end), "predictions": len(done), "failed": failed,
+    return {"start": str(start), "end": str(end), "predictions": len(done), "failed": failed, "missing_live_data": missing,
             "max_live_vs_offline_feature_gap": worst, "reference_test_mae": reference["test_mae"],
             "overall": {k: round(v, 3) for k, v in labelled(all_rows).items()},
             "by_borough": {b: {"n": len(g), **{k: round(v, 3) for k, v in labelled(g).items()}}
@@ -161,7 +186,9 @@ def main() -> None:
     data = {n: pd.read_parquet(folder / f"{n}.parquet") for n in ("trips", "weather", "requests")}
     data["reference"] = json.loads((folder / "reference.json").read_text())
     model = joblib.load(MODELS / "serving" / "model.joblib")
-    store = OnlineStore(redis.Redis.from_url(os.environ["REDIS_URL"]), model.zones, model.stats)
+    # Every write overwrites, so repeating one is safe. Two minutes is enough for a Redis pod to restart.
+    client = redis.Redis.from_url(os.environ["REDIS_URL"], socket_timeout=5, socket_connect_timeout=5, retry=Retry(ConstantBackoff(2), 60))
+    store = OnlineStore(client, model.zones, model.stats)
     start_http_server(8001)
     print("REPORT " + json.dumps(run(store, Api(os.environ["API_URL"]).predict, data, a.start, a.end, a.per_day, a.tick_seconds)), flush=True)
     time.sleep(15)        # let Prometheus read the final values

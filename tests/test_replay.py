@@ -1,14 +1,20 @@
 """The replay must feed features identical to offline ones and score each prediction with its true duration."""
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+
 import fakeredis
 import numpy as np
 import pandas as pd
 import pytest
+from prometheus_client import REGISTRY
 
 from smarteta.context import WEATHER, TrafficGrid
 from smarteta.features import fit_pair_stats, usual_minutes
 from smarteta.monitoring import make_reference, psi
 from smarteta.online import OnlineStore
-from smarteta.replay import run
+from smarteta.replay import FAILED, Api, run, update_gauges
 from smarteta.replay_data import add_columns
 
 
@@ -34,6 +40,56 @@ def test_replay_scores_every_trip_without_skew(zones):
     assert out["max_live_vs_offline_feature_gap"] < 1e-5
     assert out["overall"]["mae"] == pytest.approx((want - 20).abs().mean(), abs=1e-3)
     assert out["overall"]["coverage"] == pytest.approx(want.between(10, 30).mean(), abs=1e-3)
+    assert out["missing_live_data"] == 0
+
+    # Redis restarts empty at 01:30: predictions are counted as missing live data, not as training-serving skew.
+    late = []
+    def restart(r):
+        if r.pickup_datetime >= pd.Timestamp("2024-11-10 01:30") and not late:
+            late.append(r)
+            store.r.flushall()
+        return answer
+    out = run(store, restart, data, "2024-11-10 01:00", "2024-11-10 03:00", per_day=10**6)
+    assert late and out["missing_live_data"] > 0 and out["max_live_vs_offline_feature_gap"] < 1e-5
+
+
+def test_idle_connection_closed_by_the_server_is_not_a_failed_prediction():
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version, timeout = "HTTP/1.1", 0.2        # closes connections that are idle for 0.2 s
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *args): pass
+
+    trip = SimpleNamespace(PULocationID=3, DOLocationID=4, pickup_datetime=pd.Timestamp("2024-11-10"))
+    before = FAILED._value.get()
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        api = Api(f"http://127.0.0.1:{server.server_port}")
+        assert api.predict(trip) == {}
+        time.sleep(0.6)
+        assert api.predict(trip) == {} and FAILED._value.get() == before
+        server.shutdown()
+    api.local.conn = None
+    assert api.predict(trip) is None and FAILED._value.get() == before + 1      # a server that is down still counts
+
+
+def test_drift_waits_for_a_full_window():
+    start, n = pd.Timestamp("2024-11-01"), 300
+    def make(ended): return pd.DataFrame({"ended": ended, "pickup_borough": "A", "hour": 3, "traffic_30": 0.0, "temp_c": 5.0,
+                                          "duration_min": 10.0, "eta": 11.0, "low": 5.0, "high": 15.0}, index=range(n))
+    reference = {"columns": make_reference(make(start))}
+    def drift(): return REGISTRY.get_sample_value("smarteta_drift_psi", {"column": "hour"})
+    before = drift()
+    update_gauges(make(start + pd.Timedelta("1D")).to_dict("records"), start, start + pd.Timedelta("1D"), reference)
+    assert drift() == before and REGISTRY.get_sample_value("smarteta_live_mae_minutes", {"borough": "all"}) == 1.0
+    update_gauges(make(start + pd.Timedelta("7D")).to_dict("records"), start, start + pd.Timedelta("7D"), reference)
+    assert drift() is not None
 
 
 def test_psi_flags_only_the_shifted_column():
