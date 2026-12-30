@@ -4,7 +4,7 @@ Predicts how long an NYC yellow-taxi trip will take **at booking time**, from on
 three inputs: pickup zone, dropoff zone and planned pickup time. Anything known only
 after the trip (distance, fare, dropoff time) is never used as an input.
 
-ITU YZV 448E MLOps course project. Stage 1 (this README) runs end to end on a laptop.
+ITU YZV 448E MLOps course project. Everything runs end to end on a laptop.
 
 ## Results
 
@@ -24,6 +24,10 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
 - **Weather does not help once traffic is known:** rain slows trips by only 2–4%, single trips vary by about 37%, and the
   traffic feature already shows the same 3–4% slowdown. Temperature mostly stands in for the month
   (`reports/weather_analysis.json`, from `scripts/analyze_weather.py`).
+- **Simulated production (Nov–Dec replay):** 91,500 live predictions, none failed. MAE 4.01 (test: 3.89), interval coverage
+  79.4%. Error passed the alert limit (20% above test) on 4 of 61 days, worst on 11–12 December (5.3–5.4), when trips ran
+  longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it
+  (`reports/replay.json`).
 - **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
   with the data really available, worse than the correct model's 3.89 (`reports/leakage.json`).
 - **80% interval:** covers 80.0% of test trips, average width 12.0 min; Manhattan 80%, Queens 78%, Brooklyn 81%,
@@ -50,6 +54,7 @@ smarteta/              the Python package
   models.py            baselines, Ridge and LightGBM (with 80% intervals)
   train.py, evaluate.py  training and evaluation, logged to MLflow
   interval.py          calibrated 80% interval for the best model -> models/serving
+  replay.py            replays Nov–Dec through the live system; labelled error and drift (monitoring.py)
   leakage.py           experiment: how misleading a leaky traffic feature is
   api/main.py          FastAPI service
 scripts/               latency and load benchmark, graphical abstract
@@ -181,5 +186,5 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 ## Status
 
 Done: weather and traffic features (offline and in Redis), feature and leakage experiments, calibrated intervals,
-K3s deployment with Prometheus metrics and alerts, scaling test.
-Not done yet: Nov–Dec event replay, labelled error and drift monitoring, retraining, promotion and rollback.
+K3s deployment with Prometheus metrics and alerts, scaling test, Nov–Dec replay with live error and drift.
+Not done yet: retraining, promotion and rollback.

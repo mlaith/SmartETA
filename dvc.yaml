@@ -116,3 +116,15 @@ stages:
     metrics:
       - reports/leakage.json:
           cache: false
+  replay_data:
+    cmd: python -m smarteta.replay_data
+    deps:
+      - data/context/replay.parquet
+      - data/context/train.parquet
+      - data/trips
+      - data/external
+      - reports/metrics.json
+      - smarteta/replay_data.py
+      - smarteta/monitoring.py
+    outs:
+      - data/replay

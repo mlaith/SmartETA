@@ -364,3 +364,42 @@ stages:
       hash: md5
       md5: 7cc029eb36116e00a169b783a027f7b9
       size: 306
+  replay_data:
+    cmd: python -m smarteta.replay_data
+    deps:
+    - path: data/context/replay.parquet
+      hash: md5
+      md5: 590f4de3d54f448ba0253444c6cfba3d
+      size: 10239639
+    - path: data/context/train.parquet
+      hash: md5
+      md5: 72ec3b65a18194a7ee9d9bb80b4db74b
+      size: 29484097
+    - path: data/external
+      hash: md5
+      md5: 1b5acb38f5d4fedfb6d14b5aa00fee72.dir
+      size: 30547915
+      nfiles: 5
+    - path: data/trips
+      hash: md5
+      md5: c8618d33e2fb84006263b7e7aa0a5ac4.dir
+      size: 362368430
+      nfiles: 12
+    - path: reports/metrics.json
+      hash: md5
+      md5: 97b84731fb19c1894d950c6df0469007
+      size: 1312
+    - path: smarteta/monitoring.py
+      hash: md5
+      md5: cadb99a963898775c6337a2285ea9e10
+      size: 1654
+    - path: smarteta/replay_data.py
+      hash: md5
+      md5: a24f56258f5862af1acf213ead391d15
+      size: 1827
+    outs:
+    - path: data/replay
+      hash: md5
+      md5: fb56cbab38511603a0ad1552997494f8.dir
+      size: 97944469
+      nfiles: 4

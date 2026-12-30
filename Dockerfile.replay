@@ -1,0 +1,6 @@
+# Replays Nov-Dec 2024 inside the cluster. Build the API image first.
+FROM smarteta-api:0.3
+COPY smarteta/ smarteta/
+COPY data/replay/ data/replay/
+EXPOSE 8001
+CMD ["python", "-m", "smarteta.replay"]
