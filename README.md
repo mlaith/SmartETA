@@ -42,6 +42,8 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
 - **Promotion and rollback:** about 13 s and 9 s on Kubernetes; none of 2,427 requests sent meanwhile failed
   (`reports/rollout.json`). In a one-hour traffic outage the API kept answering with the plain model, and the
   stale-traffic alert fired. That day was already hard without the outage, so its high error is not caused by it (`reports/replay_outage.json`).
+- **Pod loss:** with 2 replicas under load, none of 4,622 requests failed while a pod was deleted six times (three normal,
+  three forced). A replacement was ready in about 10 s (`reports/pod_recovery.json`).
 - **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 210 / 325 / 400 requests/s
   (`reports/scaling.json`). One client: p50 5 ms, p95 7 ms.
 
