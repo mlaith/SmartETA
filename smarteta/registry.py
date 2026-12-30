@@ -14,7 +14,6 @@ import shutil
 from pathlib import Path
 
 import mlflow
-from mlflow.exceptions import MlflowException
 
 from smarteta import tracking
 from smarteta.config import MODELS
@@ -24,10 +23,10 @@ DEPLOY = MODELS / "deploy"
 
 
 def _alias(client, alias: str) -> str | None:
-    try:
-        return client.get_model_version_by_alias(NAME, alias).version
-    except MlflowException:
-        return None
+    # No try/except: a failed read must stop the command. Read as "no champion yet", it would let a model skip the gate.
+    found = client.search_registered_models(f"name='{NAME}'")
+    version = found[0].aliases.get(alias) if found else None
+    return None if version is None else str(version)
 
 
 def _set_champion(client, version: str) -> None:
@@ -37,7 +36,7 @@ def _set_champion(client, version: str) -> None:
     for f in source.iterdir():
         shutil.copy(f, DEPLOY / f.name)
     current = _alias(client, "champion")
-    if current and current != version:
+    if current and current != str(version):
         client.set_registered_model_alias(NAME, "previous", current)
     client.set_registered_model_alias(NAME, "champion", version)
     print(f"champion: v{version} (previous: v{_alias(client, 'previous')}) -> {DEPLOY}")
@@ -95,7 +94,7 @@ def main() -> None:
         client = mlflow.MlflowClient()
         names = {_alias(client, x): x for x in ("previous", "champion")}
         for v in sorted(client.search_model_versions(f"name='{NAME}'"), key=lambda v: int(v.version)):
-            print(f"v{v.version}  {names.get(v.version, ''):9} {v.tags}")
+            print(f"v{v.version}  {names.get(str(v.version), ''):9} {v.tags}")
 
 
 if __name__ == "__main__":

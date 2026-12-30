@@ -53,7 +53,8 @@ Use the version number the registry prints as the image tag. Then write the same
 the next `kubectl apply -f k8s/` puts v1 back.
 
 `promote` refuses a model that did not pass the gate in `reports/retrain.json`, or that was compared with a model that
-is no longer the champion. To go back:
+is no longer the champion. The next retraining compares with the promoted model by itself; DVC does not track the
+registry, so after a promotion run it with `dvc repro -f -s retrain`. To go back:
 
 ```powershell
 python -m smarteta.registry rollback

@@ -1,9 +1,9 @@
-"""Retrain on newer months and decide whether the new model may replace the serving one.
+"""Retrain on newer months and decide whether the new model may replace the current champion.
 
 Four separate windows (params.yaml: retrain): train, calibrate the 80% range, gate, report. The gate months decide;
 the report months are only looked at afterwards, so they show honestly what the decision was worth.
 
-Only the trees and margins are retrained. The route medians stay the ones of the serving model, because the traffic
+Only the trees and margins are retrained. The route medians stay the ones of the champion, because the traffic
 sums in Redis are measured against them: with new medians, promoting or rolling back would silently change the inputs.
 
 The fallback model (used when live traffic is missing) ships with the main one, so it has to pass the same gate.
@@ -21,6 +21,7 @@ from smarteta.context import CONTEXT
 from smarteta.interval import SERVING, coverage
 from smarteta.metrics import gate, mae_by_group, slices
 from smarteta.models import LightGBMETA
+from smarteta.registry import DEPLOY
 
 CHALLENGER = MODELS / "challenger"
 
@@ -60,7 +61,8 @@ def main() -> None:
     part = {k: data[month.isin(r[f"{k}_months"])].reset_index(drop=True) for k in ("train", "calibrate", "gate", "report")}
     del data
 
-    champion = joblib.load(SERVING / "model.joblib")
+    # models/deploy holds the registry champion; before anything is registered, the first model is the one to beat.
+    champion = joblib.load((DEPLOY if (DEPLOY / "model.joblib").exists() else SERVING) / "model.joblib")
     tracking.setup()
     new = fit(champion, part["train"], part["calibrate"], params["train"]["lgbm"])
     new.fallback = fit(champion.fallback, part["train"], part["calibrate"], params["train"]["lgbm"])
