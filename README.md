@@ -35,14 +35,15 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
   Bronx 82% (`reports/intervals.json`).
 - **Live traffic lost:** the API switches to the plain model (4.11) instead of using the traffic model blind (4.57).
   A feed that is only late costs little: 3.92 at 15 minutes behind, 3.96 at 25 (`reports/robustness.json`).
-- **Retraining:** a model retrained on Jan–Sep beat the current one on November (3.758 against 3.769) with no borough
-  worse, so it passed the promotion gate. In December, which had no say in the decision, it was also slightly better:
+- **Retraining:** a model retrained on Jan–Sep beat the current one on November (3.758 against 3.769), and none of the
+  four boroughs with at least 500 trips got worse, so it passed the promotion gate. Newark (3 trips) and Staten Island (7)
+  are too small to judge. Its backup model for lost traffic passed the same gate (3.968 against 4.024). In December, which had no say in the decision, it was also slightly better:
   4.223 against 4.248. December is hard for both, so retraining alone does not fix it (`reports/retrain.json`).
-- **Promotion and rollback:** about 8 s each on Kubernetes; none of 2,079 requests sent meanwhile failed
+- **Promotion and rollback:** about 13 s and 9 s on Kubernetes; none of 2,427 requests sent meanwhile failed
   (`reports/rollout.json`). In a one-hour traffic outage the API kept answering with the plain model, and the
-  stale-traffic alert fired (`reports/replay_outage.json`).
-- **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 225 / 375 / 500 requests/s
-  (`reports/scaling.json`). One client: p50 4 ms, p95 7 ms.
+  stale-traffic alert fired. That day was already hard without the outage, so its high error is not caused by it (`reports/replay_outage.json`).
+- **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 210 / 325 / 400 requests/s
+  (`reports/scaling.json`). One client: p50 5 ms, p95 7 ms.
 
 Errors by borough, airport, time of day and rain: `reports/results_by_slice.csv`. Validation counts: `reports/validation_report.md`.
 
@@ -109,7 +110,7 @@ dvc repro
 
 Stages: `ingest` (downloads ~690 MB, skipped if present) → `weather` → `prepare` (validation,
 sampling, split) → `features` → `context` (weather and traffic from all 40M trips) → `train` →
-`evaluate` → `interval` and `leakage`.
+`evaluate` → `interval`, `leakage`, `replay_data`, `retrain` and `robustness`.
 
 Useful DVC commands:
 

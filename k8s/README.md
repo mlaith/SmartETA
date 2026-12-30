@@ -49,7 +49,11 @@ k3d image import smarteta-api:v2 -c smarteta
 kubectl set image deployment/smarteta-api api=smarteta-api:v2
 ```
 
-`promote` refuses a model that did not pass the gate in `reports/retrain.json`. To go back:
+Use the version number the registry prints as the image tag. Then write the same tag in `deployment.yaml`; otherwise
+the next `kubectl apply -f k8s/` puts v1 back.
+
+`promote` refuses a model that did not pass the gate in `reports/retrain.json`, or that was compared with a model that
+is no longer the champion. To go back:
 
 ```powershell
 python -m smarteta.registry rollback
@@ -57,7 +61,7 @@ kubectl rollout undo deployment/smarteta-api
 ```
 
 Both versions use the same route medians, so the traffic data in Redis stays valid for either.
-Predictions are logged as one JSON line each: `kubectl logs -l app=smarteta-api`. Pod logs rotate, so a real
+Predictions are logged as one JSON line each: `kubectl logs -l app=smarteta-api --tail=-1`. Pod logs rotate, so a real
 deployment would ship them to storage.
 
 Remove everything with `k3d cluster delete smarteta`.

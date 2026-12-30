@@ -4,6 +4,7 @@ Live weather and traffic come from Redis (REDIS_URL). Without them the model sti
 """
 import json
 import os
+import sys
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -133,6 +134,8 @@ def predict(req: TripRequest):
                         model_version=getattr(m, "version", "unknown"),
                         traffic_source=source, weather_used=age == age and "weather_age_min" in m.extra)
     # One JSON line per prediction. No client address: a route and a time are already sensitive enough.
-    print(json.dumps({"pickup_zone": req.pickup_zone, "dropoff_zone": req.dropoff_zone, "pickup_datetime": when.isoformat(),
-                      "traffic_30": live.get("traffic_30") if source != "none" else None, **answer.model_dump(mode="json")}), flush=True)
+    # A single write: print() sends the line break separately, so parallel requests could share a line.
+    sys.stdout.write(json.dumps({"pickup_zone": req.pickup_zone, "dropoff_zone": req.dropoff_zone, "pickup_datetime": when.isoformat(),
+                      "traffic_30": live.get("traffic_30") if source != "none" else None, **answer.model_dump(mode="json")}) + "\n")
+    sys.stdout.flush()
     return answer

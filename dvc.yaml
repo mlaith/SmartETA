@@ -134,6 +134,8 @@ stages:
       - data/context
       - models/serving
       - smarteta/retrain.py
+      - smarteta/interval.py
+      - smarteta/features.py
       - smarteta/models.py
       - smarteta/metrics.py
     params:

@@ -12,6 +12,9 @@ from smarteta.interval import SERVING
 from smarteta.train import CANDIDATES, VARIANTS
 
 
+HOLIDAYS = pd.DatetimeIndex(["2024-11-11", "2024-11-28", "2024-12-24", "2024-12-25", "2024-12-31"])   # and the two eves
+
+
 def mae(df, pred) -> float:
     return round(float(np.abs(df[TARGET] - pred).mean()), 3)
 
@@ -34,15 +37,17 @@ def stale_feed() -> list[dict]:
 
 
 def rainy_days(n: int = 8) -> dict:
-    """The n wettest replay days (chosen by rain, not by error), each paired with the nearest dry day of the same weekday."""
+    """The n wettest replay days (chosen by rain, not by error), each paired with the nearest unused dry day of the
+    same weekday that is not a holiday."""
     df = pd.read_parquet(CONTEXT / "replay.parquet")
     day = df["pickup_datetime"].dt.normalize()
     rain = df["precip_mm"].groupby(day).mean()
-    dry = rain[rain == 0].index
+    dry = rain[rain == 0].index.difference(HOLIDAYS)
     pairs = {}
     for w in rain.nlargest(n).index:
         same = dry[dry.day_of_week == w.day_of_week]
         pairs[w] = same[np.abs(same - w).argmin()]
+        dry = dry.drop(pairs[w])
     wet_hours, out = df["precip_mm"].fillna(0) > 0, {}
     for name in VARIANTS:
         err = np.abs(joblib.load(CANDIDATES / f"{name}.joblib").predict(df) - df[TARGET])

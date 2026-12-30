@@ -21,24 +21,56 @@
       12
     ]
   },
+  "passed": true,
+  "compared_with": "8f5c1b3b",
   "gate": {
-    "old_mae": 3.7692,
-    "new_mae": 3.7578,
-    "difference": -0.0113,
-    "difference_std_error": 0.0016,
-    "passed": true,
-    "reasons": [],
-    "borough_change": {
-      "Bronx": -0.026,
-      "Brooklyn": -0.0075,
-      "Manhattan": -0.002,
-      "Queens": -0.0064
+    "main": {
+      "old_mae": 3.7692,
+      "new_mae": 3.7578,
+      "difference": -0.0113,
+      "passed": true,
+      "reasons": [],
+      "borough_change": {
+        "Bronx": -0.026,
+        "Brooklyn": -0.0075,
+        "Manhattan": -0.002,
+        "Queens": -0.0064
+      },
+      "not_judged": {
+        "EWR": 3,
+        "Staten Island": 7
+      },
+      "difference_95_by_day": [
+        -0.0168,
+        -0.0061
+      ]
     },
-    "not_judged": {
-      "EWR": 3,
-      "Staten Island": 7
+    "fallback": {
+      "old_mae": 4.0244,
+      "new_mae": 3.968,
+      "difference": -0.0563,
+      "passed": true,
+      "reasons": [],
+      "borough_change": {
+        "Bronx": -0.0099,
+        "Brooklyn": -0.0093,
+        "Manhattan": -0.0169,
+        "Queens": 0.0014
+      },
+      "not_judged": {
+        "EWR": 3,
+        "Staten Island": 7
+      },
+      "difference_95_by_day": [
+        -0.0988,
+        -0.016
+      ]
     }
   },
+  "report_difference_95_by_day": [
+    -0.0351,
+    -0.0164
+  ],
   "gate_window": {
     "champion": {
       "mae": 3.769,

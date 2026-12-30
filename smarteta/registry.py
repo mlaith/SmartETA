@@ -2,7 +2,7 @@
 
   python -m smarteta.registry add models/serving      register a model; the first one becomes champion
   python -m smarteta.registry add models/challenger
-  python -m smarteta.registry promote 2               refused unless version 2 passed the gate
+  python -m smarteta.registry promote 2               refused unless version 2 passed the gate against the current champion
   python -m smarteta.registry rollback                swap champion and previous
   python -m smarteta.registry list
 
@@ -31,14 +31,15 @@ def _alias(client, alias: str) -> str | None:
 
 
 def _set_champion(client, version: str) -> None:
-    current = _alias(client, "champion")
-    if current and current != version:
-        client.set_registered_model_alias(NAME, "previous", current)
-    client.set_registered_model_alias(NAME, "champion", version)
+    # Files first: if the download fails, the aliases still describe what is in models/deploy.
     source = Path(mlflow.artifacts.download_artifacts(run_id=client.get_model_version(NAME, version).run_id, artifact_path="model"))
     DEPLOY.mkdir(parents=True, exist_ok=True)
     for f in source.iterdir():
         shutil.copy(f, DEPLOY / f.name)
+    current = _alias(client, "champion")
+    if current and current != version:
+        client.set_registered_model_alias(NAME, "previous", current)
+    client.set_registered_model_alias(NAME, "champion", version)
     print(f"champion: v{version} (previous: v{_alias(client, 'previous')}) -> {DEPLOY}")
 
 
@@ -48,7 +49,7 @@ def add(folder: Path) -> str:
         client.create_registered_model(NAME)
     with mlflow.start_run(run_name=f"register-{folder.name}") as run:
         mlflow.log_artifacts(str(folder), "model")
-    tags = {k: str(meta[k]) for k in ("model", "version", "gate_passed") if k in meta}
+    tags = {k: str(meta[k]) for k in ("model", "version", "gate_passed", "compared_with") if k in meta}
     v = client.create_model_version(NAME, f"runs:/{run.info.run_id}/model", run.info.run_id, tags=tags).version
     print(f"registered {folder} as v{v}")
     if _alias(client, "champion") is None:
@@ -58,8 +59,12 @@ def add(folder: Path) -> str:
 
 def promote(version: str) -> None:
     client = mlflow.MlflowClient()
-    if client.get_model_version(NAME, version).tags.get("gate_passed") != "True":
+    tags = client.get_model_version(NAME, version).tags
+    if tags.get("gate_passed") != "True":
         raise SystemExit(f"v{version} did not pass the promotion gate (reports/retrain.json); not promoted")
+    champion = client.get_model_version_by_alias(NAME, "champion").tags.get("version")
+    if tags.get("compared_with") != champion:
+        raise SystemExit(f"v{version} was compared with model {tags.get('compared_with')}, but the champion is {champion}; not promoted")
     _set_champion(client, version)
 
 
