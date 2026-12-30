@@ -21,12 +21,26 @@ def test_health(client):
     assert r.status_code == 200 and r.json() == {"status": "ok", "model": "pair_hour_median"}
 
 
+def test_health_fails_without_model(client, tmp_path):
+    (tmp_path / "model.joblib").unlink()
+    assert client.get("/health").status_code == 503
+
+
 def test_predict_ok(client):
     r = client.post("/predict", json={"pickup_zone": 3, "dropoff_zone": 4,
                                       "pickup_datetime": "2024-09-01T10:00:00"})
     assert r.status_code == 200
     body = r.json()
     assert body["model"] == "pair_hour_median" and 1 <= body["eta_minutes"] <= 180
+    assert body["arrival_time"].startswith("2024-09-01T10:") and body["model_version"] == "unknown"
+
+
+def test_metrics_count_requests_by_route_and_status(client):
+    client.post("/predict", json={"pickup_zone": 999})
+    client.get("/no/such/page")
+    text = client.get("/metrics").text
+    assert 'smarteta_request_seconds_count{route="/predict",status="422"}' in text
+    assert 'route="unmatched",status="404"' in text and "no/such" not in text
 
 
 @pytest.mark.parametrize("bad", [

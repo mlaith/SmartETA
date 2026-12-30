@@ -28,15 +28,16 @@ params.yaml            every tunable setting (months, sample size, seed, model p
 dvc.yaml / dvc.lock    the pipeline: which stage produces which file
 smarteta/              the Python package
   ingest.py            download raw TLC files
+  weather.py           download and clean hourly NOAA airport weather
   validate.py          data-quality rules
   prepare.py           validate + sample + chronological split
   features.py          booking-time features, train-only zone statistics
   models.py            the 4 models (all take raw requests, return minutes)
   train.py, evaluate.py  training and evaluation, logged to MLflow
   api/main.py          FastAPI service
-scripts/               latency benchmark, graphical abstract, Stage 2 weather stub
+scripts/               latency and load benchmark, graphical abstract
 tests/                 pytest tests (run in GitHub Actions on every push)
-k8s/                   DRAFT Kubernetes manifests, not yet verified
+k8s/, k3d.yaml         Kubernetes manifests and local K3s cluster (see k8s/README.md)
 reports/               results, validation report, progress report (LaTeX)
 ```
 
@@ -73,7 +74,7 @@ parameters changed.
 dvc repro
 ```
 
-Stages: `ingest` (downloads ~560 MB, skipped if present) → `prepare` (validation,
+Stages: `ingest` (downloads ~690 MB, skipped if present) → `weather` → `prepare` (validation,
 sampling, split, ~35 s) → `features` → `train` (~1.5 min) → `evaluate`.
 
 Useful DVC commands:
@@ -139,10 +140,10 @@ python scripts\benchmark_latency.py -n 1000
 Start Docker Desktop first. The image contains only the serving code and the best model.
 
 ```powershell
-docker build -t smarteta-api:0.1 .
+docker build -t smarteta-api:0.2 .
 ```
 ```powershell
-docker run --rm -p 8000:8000 smarteta-api:0.1
+docker run --rm -p 8000:8000 smarteta-api:0.2
 ```
 
 ### 7. Rebuild the graphical abstract
@@ -159,9 +160,8 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 3. drop pickups outside the file's month;
 4. drop durations outside 1–180 minutes.
 
-## Stage 2 (not done yet)
+## Stage 2 status
 
-Weather (`scripts/download_weather.py` downloads hourly IEM ASOS data for NYC, LGA,
-JFK, EWR but is not part of the pipeline yet), traffic features, Redis feature
-cache, replay of live traffic, Prometheus + Evidently monitoring, and K3s
-deployment (`k8s/` manifests are drafts, not verified on a cluster).
+Done: Nov–Dec replay split, weather ingestion, K3s deployment with Prometheus metrics and alerts.
+Not done yet: weather and traffic features in the model, Redis, event replay, labelled error and
+drift monitoring, retraining and promotion.

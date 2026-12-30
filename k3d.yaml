@@ -1,0 +1,15 @@
+# Local K3s cluster in Docker:  k3d cluster create --config k3d.yaml
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata: {name: smarteta}
+image: rancher/k3s:v1.35.5-k3s1
+kubeAPI: {host: 127.0.0.1, hostIP: 127.0.0.1, hostPort: "6550"}   # everything is reachable from this PC only
+ports:
+  - {port: "127.0.0.1:8080:80", nodeFilters: [loadbalancer]}       # API
+  - {port: "127.0.0.1:9090:9090", nodeFilters: [loadbalancer]}     # Prometheus
+options:
+  k3d: {wait: true, timeout: 60s}
+  k3s:
+    extraArgs:                     # Docker Desktop on WSL2 may still use cgroup v1, which K3s 1.35 rejects by default
+      - {arg: "--kubelet-arg=fail-cgroupv1=false", nodeFilters: ["server:*"]}
+  kubeconfig: {updateDefaultKubeconfig: true, switchCurrentContext: false}
