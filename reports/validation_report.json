@@ -27,8 +27,13 @@
         "remaining": 2899130
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 26284,
+        "remaining": 2872846
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 2699130,
+        "removed": 2672846,
         "remaining": 200000
       }
     ],
@@ -59,8 +64,13 @@
         "remaining": 2945611
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 26984,
+        "remaining": 2918627
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 2745611,
+        "removed": 2718627,
         "remaining": 200000
       }
     ],
@@ -91,8 +101,13 @@
         "remaining": 3507762
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 33204,
+        "remaining": 3474558
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3307762,
+        "removed": 3274558,
         "remaining": 200000
       }
     ],
@@ -123,8 +138,13 @@
         "remaining": 3439373
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 32558,
+        "remaining": 3406815
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3239373,
+        "removed": 3206815,
         "remaining": 200000
       }
     ],
@@ -155,8 +175,13 @@
         "remaining": 3642780
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 36781,
+        "remaining": 3605999
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3442780,
+        "removed": 3405999,
         "remaining": 200000
       }
     ],
@@ -187,8 +212,13 @@
         "remaining": 3459481
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 36727,
+        "remaining": 3422754
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3259481,
+        "removed": 3222754,
         "remaining": 200000
       }
     ],
@@ -219,8 +249,13 @@
         "remaining": 3000703
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 37865,
+        "remaining": 2962838
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 2800703,
+        "removed": 2762838,
         "remaining": 200000
       }
     ],
@@ -251,8 +286,13 @@
         "remaining": 2903845
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 40120,
+        "remaining": 2863725
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 2703845,
+        "removed": 2663725,
         "remaining": 200000
       }
     ],
@@ -283,8 +323,13 @@
         "remaining": 3553718
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 51193,
+        "remaining": 3502525
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3353718,
+        "removed": 3302525,
         "remaining": 200000
       }
     ],
@@ -315,8 +360,13 @@
         "remaining": 3746649
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 54049,
+        "remaining": 3692600
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3546649,
+        "removed": 3492600,
         "remaining": 200000
       }
     ],
@@ -347,8 +397,13 @@
         "remaining": 3569833
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 46541,
+        "remaining": 3523292
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3369833,
+        "removed": 3323292,
         "remaining": 200000
       }
     ],
@@ -379,8 +434,13 @@
         "remaining": 3586479
       },
       {
+        "rule": "repeated record of the same trip",
+        "removed": 53936,
+        "remaining": 3532543
+      },
+      {
         "rule": "fixed-seed sample (seed 42+month)",
-        "removed": 3386479,
+        "removed": 3332543,
         "remaining": 200000
       }
     ]

@@ -1,0 +1,8 @@
+{
+ "load": "4 clients during promotion v1 -> v2 and rollback v2 -> v1",
+ "requests": 2079,
+ "failed": 0,
+ "p95_ms": 32,
+ "promote_seconds": 8.3,
+ "rollback_seconds": 8.1
+}

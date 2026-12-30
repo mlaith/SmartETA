@@ -1,0 +1,117 @@
+{
+ "stale_feed_test_months": [
+  {
+   "lag_min": 0,
+   "mae": 3.895,
+   "mae_without_fallback": 3.895,
+   "share_plain_model": 0.0
+  },
+  {
+   "lag_min": 5,
+   "mae": 3.902,
+   "mae_without_fallback": 3.902,
+   "share_plain_model": 0.0
+  },
+  {
+   "lag_min": 10,
+   "mae": 3.91,
+   "mae_without_fallback": 3.91,
+   "share_plain_model": 0.0
+  },
+  {
+   "lag_min": 15,
+   "mae": 3.918,
+   "mae_without_fallback": 3.918,
+   "share_plain_model": 0.0
+  },
+  {
+   "lag_min": 20,
+   "mae": 3.932,
+   "mae_without_fallback": 3.932,
+   "share_plain_model": 0.0
+  },
+  {
+   "lag_min": 25,
+   "mae": 3.956,
+   "mae_without_fallback": 3.956,
+   "share_plain_model": 0.0001
+  },
+  {
+   "lag_min": 30,
+   "mae": 4.113,
+   "mae_without_fallback": 4.344,
+   "share_plain_model": 1.0
+  }
+ ],
+ "rainy_days_nov_dec": {
+  "pairs": [
+   {
+    "wet": "2024-11-21",
+    "mean_mm_per_h": 1.27,
+    "dry": "2024-11-14"
+   },
+   {
+    "wet": "2024-12-11",
+    "mean_mm_per_h": 1.04,
+    "dry": "2024-12-04"
+   },
+   {
+    "wet": "2024-11-28",
+    "mean_mm_per_h": 0.99,
+    "dry": "2024-11-14"
+   },
+   {
+    "wet": "2024-12-16",
+    "mean_mm_per_h": 0.74,
+    "dry": "2024-12-23"
+   },
+   {
+    "wet": "2024-11-22",
+    "mean_mm_per_h": 0.67,
+    "dry": "2024-11-15"
+   },
+   {
+    "wet": "2024-12-28",
+    "mean_mm_per_h": 0.62,
+    "dry": "2024-12-14"
+   },
+   {
+    "wet": "2024-12-18",
+    "mean_mm_per_h": 0.49,
+    "dry": "2024-12-25"
+   },
+   {
+    "wet": "2024-12-10",
+    "mean_mm_per_h": 0.39,
+    "dry": "2024-12-03"
+   }
+  ],
+  "rainy_trip_share": 0.1035,
+  "mae": {
+   "lightgbm": {
+    "wet_days": 4.872,
+    "paired_dry_days": 4.581,
+    "rainy_hours": 4.778,
+    "dry_hours": 4.356
+   },
+   "lightgbm_weather": {
+    "wet_days": 4.789,
+    "paired_dry_days": 4.6,
+    "rainy_hours": 4.628,
+    "dry_hours": 4.343
+   },
+   "lightgbm_traffic": {
+    "wet_days": 4.332,
+    "paired_dry_days": 4.187,
+    "rainy_hours": 4.181,
+    "dry_hours": 3.989
+   },
+   "lightgbm_weather_traffic": {
+    "wet_days": 4.362,
+    "paired_dry_days": 4.202,
+    "rainy_hours": 4.204,
+    "dry_hours": 4.004
+   }
+  }
+ }
+}

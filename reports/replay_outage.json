@@ -1,0 +1,71 @@
+{
+ "outage": "traffic feed stopped 17:00-18:00 (simulated)",
+ "start": "2024-11-21 14:00:00",
+ "end": "2024-11-21 21:00:00",
+ "predictions": 3500,
+ "failed": 0,
+ "max_live_vs_offline_feature_gap": null,
+ "reference_test_mae": 3.895,
+ "overall": {
+  "mae": 5.454,
+  "bias": -2.816,
+  "coverage": 0.77
+ },
+ "by_borough": {
+  "Bronx": {
+   "n": 8,
+   "mae": 8.01,
+   "bias": -2.363,
+   "coverage": 0.75
+  },
+  "Brooklyn": {
+   "n": 43,
+   "mae": 9.079,
+   "bias": -5.79,
+   "coverage": 0.791
+  },
+  "Manhattan": {
+   "n": 3210,
+   "mae": 4.608,
+   "bias": -2.024,
+   "coverage": 0.788
+  },
+  "Queens": {
+   "n": 239,
+   "mae": 16.073,
+   "bias": -12.938,
+   "coverage": 0.519
+  }
+ },
+ "traffic_source": {
+  "zone": 3077,
+  "none": 294,
+  "borough_pair": 112,
+  "city": 17
+ },
+ "weeks": [
+  {
+   "from": "2024-11-21",
+   "n": 3500,
+   "mae": 5.454,
+   "bias": -2.816,
+   "coverage": 0.77,
+   "psi": {
+    "traffic_30": 3.878,
+    "temp_c": 6.342,
+    "hour": 3.933,
+    "duration_min": 0.096,
+    "pickup_borough": 0.004
+   }
+  }
+ ],
+ "days": [
+  {
+   "from": "2024-11-21",
+   "n": 3500,
+   "mae": 5.454,
+   "bias": -2.816,
+   "coverage": 0.77
+  }
+ ]
+}

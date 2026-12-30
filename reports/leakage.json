@@ -1,17 +1,17 @@
 {
   "correct_model": {
-    "mae": 3.893,
-    "rmse": 6.269,
-    "p90_abs_err": 8.271
+    "mae": 3.895,
+    "rmse": 6.235,
+    "p90_abs_err": 8.306
   },
   "leaky_model_offline_claim": {
-    "mae": 3.771,
-    "rmse": 6.05,
-    "p90_abs_err": 7.982
+    "mae": 3.774,
+    "rmse": 6.012,
+    "p90_abs_err": 8.009
   },
   "leaky_model_in_production": {
-    "mae": 3.938,
-    "rmse": 6.31,
-    "p90_abs_err": 8.374
+    "mae": 3.939,
+    "rmse": 6.273,
+    "p90_abs_err": 8.395
   }
 }

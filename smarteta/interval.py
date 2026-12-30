@@ -5,7 +5,6 @@ The plain model travels along as `fallback`: when live traffic is missing it is 
 The margin is set on validation months; coverage is then reported on the untouched test months.
 """
 import json
-import shutil
 
 import joblib
 import numpy as np
@@ -37,7 +36,10 @@ def main() -> None:
     margins, model.margins = model.margins, np.zeros(266)
     raw_low, _, raw_high = model.predict_interval(test)
     model.margins = margins
+    runs = json.loads((CANDIDATES / "runs.json").read_text())
+    model.version = runs[model.name][:8]
     model.fallback = joblib.load(CANDIDATES / "lightgbm.joblib").fit_interval(train, val)
+    model.fallback.version = runs["lightgbm"][:8]
     y, no_traffic = test[TARGET], test.drop(columns=TRAFFIC)
     outage = {"with_live_traffic": regression_metrics(y, model.predict(test))["mae"],
               "traffic_missing_same_model": regression_metrics(y, model.predict(no_traffic))["mae"],
@@ -49,7 +51,8 @@ def main() -> None:
     (REPORTS / "intervals.json").write_text(json.dumps(report, indent=2) + "\n")
     SERVING.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, SERVING / "model.joblib")
-    shutil.copy(BEST / "model.json", SERVING / "model.json")
+    meta = json.loads((BEST / "model.json").read_text())
+    (SERVING / "model.json").write_text(json.dumps(meta | {"version": model.version}, indent=2) + "\n")
     print({k: report[k] for k in ("margin_min_by_borough", "test_mae_during_outage", "test", "test_uncalibrated")})
 
 

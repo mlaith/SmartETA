@@ -27,6 +27,8 @@ def apply_rules(df: pd.DataFrame, year: int, month: int,
     dur = (df["tpep_dropoff_datetime"] - df["tpep_pickup_datetime"]).dt.total_seconds() / 60
     step(f"duration outside {min_minutes}-{max_minutes} min",
          (dur >= min_minutes) & (dur <= max_minutes))
+    # Mostly refunds, which TLC records as a second row. Two real trips with equal seconds and zones are very unlikely.
+    step("repeated record of the same trip", ~df.duplicated())
 
     out = pd.DataFrame({
         "pickup_datetime": df["tpep_pickup_datetime"].values,

@@ -34,6 +34,14 @@ def test_replay_scores_every_trip_without_skew(zones):
     assert out["max_live_vs_offline_feature_gap"] < 1e-5
     assert out["overall"]["mae"] == pytest.approx((want - 20).abs().mean(), abs=1e-3)
     assert out["overall"]["coverage"] == pytest.approx(want.between(10, 30).mean(), abs=1e-3)
+    # Second run on the same Redis with the feed down: the first run's traffic must not hide the outage.
+    seen = []
+    def predict(r):
+        seen.append(store.features(r.PULocationID, r.DOLocationID, r.pickup_datetime)["traffic_count_60"])
+        return answer
+    down = (pd.Timestamp("2024-11-10"), pd.Timestamp("2024-11-11"))
+    run(store, predict, data, "2024-11-10 01:00", "2024-11-10 02:00", per_day=2400, outage=down)
+    assert seen and max(seen) == 0
 
 
 def test_psi_flags_only_the_shifted_column():

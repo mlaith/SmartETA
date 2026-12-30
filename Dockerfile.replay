@@ -1,5 +1,6 @@
 # Replays Nov-Dec 2024 inside the cluster. Build the API image first.
-FROM smarteta-api:0.3
+ARG API_IMAGE=smarteta-api:v1
+FROM $API_IMAGE
 COPY smarteta/ smarteta/
 COPY data/replay/ data/replay/
 EXPOSE 8001

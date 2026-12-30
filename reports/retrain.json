@@ -1,0 +1,134 @@
+{
+  "months": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "calibrate": [
+      10
+    ],
+    "gate": [
+      11
+    ],
+    "report": [
+      12
+    ]
+  },
+  "gate": {
+    "old_mae": 3.7692,
+    "new_mae": 3.7578,
+    "difference": -0.0113,
+    "difference_std_error": 0.0016,
+    "passed": true,
+    "reasons": [],
+    "borough_change": {
+      "Bronx": -0.026,
+      "Brooklyn": -0.0075,
+      "Manhattan": -0.002,
+      "Queens": -0.0064
+    },
+    "not_judged": {
+      "EWR": 3,
+      "Staten Island": 7
+    }
+  },
+  "gate_window": {
+    "champion": {
+      "mae": 3.769,
+      "bias": -0.812,
+      "coverage": 0.8018,
+      "mean_width_min": 11.63,
+      "mae_by_pickup_borough": {
+        "Bronx": 11.41,
+        "Brooklyn": 7.767,
+        "EWR": 1.202,
+        "Manhattan": 3.459,
+        "Queens": 5.926,
+        "Staten Island": 34.795
+      },
+      "mae_by_rain": {
+        "no": 3.74,
+        "yes": 4.084
+      },
+      "mae_by_airport_trip": {
+        "no": 3.564,
+        "yes": 5.806
+      }
+    },
+    "challenger": {
+      "mae": 3.758,
+      "bias": -0.79,
+      "coverage": 0.7996,
+      "mean_width_min": 11.62,
+      "mae_by_pickup_borough": {
+        "Bronx": 11.114,
+        "Brooklyn": 7.709,
+        "EWR": 1.768,
+        "Manhattan": 3.452,
+        "Queens": 5.888,
+        "Staten Island": 35.624
+      },
+      "mae_by_rain": {
+        "no": 3.729,
+        "yes": 4.074
+      },
+      "mae_by_airport_trip": {
+        "no": 3.553,
+        "yes": 5.79
+      }
+    }
+  },
+  "report_window": {
+    "champion": {
+      "mae": 4.248,
+      "bias": -1.247,
+      "coverage": 0.7832,
+      "mean_width_min": 12.29,
+      "mae_by_pickup_borough": {
+        "Bronx": 12.858,
+        "Brooklyn": 7.929,
+        "EWR": 2.158,
+        "Manhattan": 3.926,
+        "Queens": 6.619,
+        "Staten Island": 16.112
+      },
+      "mae_by_rain": {
+        "no": 4.249,
+        "yes": 4.247
+      },
+      "mae_by_airport_trip": {
+        "no": 4.016,
+        "yes": 6.456
+      }
+    },
+    "challenger": {
+      "mae": 4.223,
+      "bias": -1.198,
+      "coverage": 0.787,
+      "mean_width_min": 12.51,
+      "mae_by_pickup_borough": {
+        "Bronx": 12.455,
+        "Brooklyn": 7.741,
+        "EWR": 2.272,
+        "Manhattan": 3.908,
+        "Queens": 6.555,
+        "Staten Island": 15.227
+      },
+      "mae_by_rain": {
+        "no": 4.223,
+        "yes": 4.219
+      },
+      "mae_by_airport_trip": {
+        "no": 3.993,
+        "yes": 6.401
+      }
+    }
+  }
+}

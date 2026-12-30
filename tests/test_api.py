@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 import fakeredis
@@ -22,6 +23,7 @@ def client(tmp_path, monkeypatch, zones, train_df):
     model = LightGBMETA(zones, fit_pair_stats(train_df), params, extra=WEATHER + TRAFFIC)
     model.fit(train_df).fit_interval(train_df, train_df)
     model.fallback = LightGBMETA(zones, model.stats, params, "plain").fit(train_df).fit_interval(train_df, train_df)
+    model.version, model.fallback.version = "main-v1", "plain-v1"
     joblib.dump(model, tmp_path / "model.joblib")
     import smarteta.api.main as api
     monkeypatch.setattr(api, "MODEL_DIR", tmp_path)
@@ -40,12 +42,13 @@ def test_health_fails_without_model(client, tmp_path):
     assert client.get("/health").status_code == 503
 
 
-def test_predict_without_live_data(client):
+def test_predict_without_live_data(client, capsys):
     r = client.post("/predict", json=TRIP)
     assert r.status_code == 200
-    body = r.json()
+    body, logged = r.json(), json.loads(capsys.readouterr().out.splitlines()[-1])
+    assert body.items() <= logged.items() and logged["pickup_zone"] == 3 and "client" not in logged
     assert 1 <= body["low_minutes"] <= body["eta_minutes"] <= body["high_minutes"] <= 180
-    assert body["arrival_time"].startswith("2024-09-01T10:") and body["model_version"] == "unknown"
+    assert body["arrival_time"].startswith("2024-09-01T10:") and body["model_version"] == "plain-v1"
     assert body["traffic_source"] == "none" and body["weather_used"] is False and body["model"] == "plain"
 
 
