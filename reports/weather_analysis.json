@@ -1,0 +1,36 @@
+{
+  "by_rain": {
+    "dry": {
+      "share_of_trips_pct": 92.42,
+      "slower_than_usual_pct": 0.1,
+      "slowdown_already_in_traffic_feature_pct": -0.1
+    },
+    "light": {
+      "share_of_trips_pct": 3.32,
+      "slower_than_usual_pct": 2.4,
+      "slowdown_already_in_traffic_feature_pct": 2.6
+    },
+    "moderate": {
+      "share_of_trips_pct": 2.57,
+      "slower_than_usual_pct": 3.5,
+      "slowdown_already_in_traffic_feature_pct": 3.6
+    },
+    "heavy": {
+      "share_of_trips_pct": 1.69,
+      "slower_than_usual_pct": 3.3,
+      "slowdown_already_in_traffic_feature_pct": 4.4
+    }
+  },
+  "spread_of_single_trips_pct": 37.0,
+  "wet_trips_pct": {
+    "train": 9.45,
+    "val": 6.45,
+    "test": 3.09
+  },
+  "temperature_month_correlation_in_train": 0.85,
+  "trips_hotter_than_train_p95_pct": {
+    "train": 5.0,
+    "val": 37.1,
+    "test": 1.6
+  }
+}

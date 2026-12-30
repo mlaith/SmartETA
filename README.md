@@ -21,6 +21,9 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
 | Zone-pair × hour median | 3.955 | 4.557 | 7.637 | 10.158 |
 | Global median | 8.868 | 9.574 | 15.273 | 22.300 |
 
+- **Weather does not help once traffic is known:** rain slows trips by only 2–4%, single trips vary by about 37%, and the
+  traffic feature already shows the same 3–4% slowdown. Temperature mostly stands in for the month
+  (`reports/weather_analysis.json`, from `scripts/analyze_weather.py`).
 - **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
   with the data really available, worse than the correct model's 3.89 (`reports/leakage.json`).
 - **80% interval:** covers 80.0% of test trips, average width 12.0 min; Manhattan 80%, Queens 78%, Brooklyn 81%,

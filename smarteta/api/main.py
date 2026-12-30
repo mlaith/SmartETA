@@ -7,6 +7,7 @@ import os
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import joblib
 import redis
@@ -22,6 +23,7 @@ MODEL_DIR = Path(os.environ.get("SMARTETA_MODEL_DIR", MODELS / "serving"))
 
 app = FastAPI(title="SmartETA", version="0.3.0")
 _state: dict = {}
+NYC = ZoneInfo("America/New_York")
 
 # The _count series of this histogram also gives throughput and the error rate.
 LATENCY = Histogram("smarteta_request_seconds", "Request latency by route and status", ["route", "status"],
@@ -49,7 +51,7 @@ async def measure(request: Request, call_next):
 class TripRequest(BaseModel):
     pickup_zone: int = Field(..., ge=1, le=263, description="TLC pickup LocationID (1-263)")
     dropoff_zone: int = Field(..., ge=1, le=263, description="TLC dropoff LocationID (1-263)")
-    pickup_datetime: datetime = Field(..., description="Planned pickup time, NYC local time")
+    pickup_datetime: datetime = Field(..., description="Planned pickup time; NYC local time unless it has a UTC offset")
 
 
 class TripResponse(BaseModel):
@@ -105,7 +107,9 @@ def live_features(pu: int, do: int, when: datetime) -> dict:
 @app.post("/predict", response_model=TripResponse)
 def predict(req: TripRequest):
     m = get_model()
-    when = req.pickup_datetime.replace(tzinfo=None)
+    when = req.pickup_datetime
+    if when.tzinfo:
+        when = when.astimezone(NYC).replace(tzinfo=None)
     live = live_features(req.pickup_zone, req.dropoff_zone, when)
     source = [*LEVELS, "none"][int(live.get("traffic_level", len(LEVELS)))]
     if source == "none" and hasattr(m, "fallback"):

@@ -13,4 +13,5 @@ redis==8.2.1
 scikit-learn==1.10.0
 scipy==1.18.1
 starlette==1.10.0
+tzdata==2026.6
 uvicorn==0.56.0

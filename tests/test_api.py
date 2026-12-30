@@ -60,6 +60,10 @@ def test_predict_uses_live_data_and_survives_redis_failure(client):
     body = client.post("/predict", json=TRIP).json()
     assert body["traffic_source"] == "zone" and body["weather_used"] is True and body["model"] == "lightgbm"
 
+    # The same moment written in UTC must not be read as New York time.
+    utc = client.post("/predict", json=TRIP | {"pickup_datetime": "2024-09-01T14:02:00Z"}).json()
+    assert utc["eta_minutes"] == body["eta_minutes"] and utc["traffic_source"] == "zone"
+
     def broken(*a, **k):
         raise redis.ConnectionError
     store.features = broken
