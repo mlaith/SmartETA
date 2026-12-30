@@ -20,7 +20,7 @@
     "val_rmse": 7.007,
     "val_p90_abs_err": 9.134,
     "test_mae": 4.819,
-    "test_rmse": 7.838,
+    "test_rmse": 7.837,
     "test_p90_abs_err": 10.288
   },
   "lightgbm": {

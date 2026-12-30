@@ -23,18 +23,18 @@ pair_hour_median,test,EWR,1.343999981880188,3
 pair_hour_median,test,Manhattan,4.364999771118164,354689
 pair_hour_median,test,Queens,9.375,37409
 pair_hour_median,test,Staten Island,17.76099967956543,16
-ridge,val,Bronx,19.011,1257
-ridge,val,Brooklyn,13.182,6076
-ridge,val,EWR,8.033,8
+ridge,val,Bronx,19.003,1257
+ridge,val,Brooklyn,13.179,6076
+ridge,val,EWR,8.072,8
 ridge,val,Manhattan,3.872,350659
-ridge,val,Queens,7.454,41977
-ridge,val,Staten Island,18.343,23
-ridge,test,Bronx,17.753,1256
-ridge,test,Brooklyn,12.045,6627
-ridge,test,EWR,2.108,3
+ridge,val,Queens,7.456,41977
+ridge,val,Staten Island,18.23,23
+ridge,test,Bronx,17.739,1256
+ridge,test,Brooklyn,12.04,6627
+ridge,test,EWR,2.192,3
 ridge,test,Manhattan,4.194,354689
 ridge,test,Queens,9.022,37409
-ridge,test,Staten Island,16.469,16
+ridge,test,Staten Island,16.315,16
 lightgbm,val,Bronx,13.038,1257
 lightgbm,val,Brooklyn,8.913,6076
 lightgbm,val,EWR,5.053,8

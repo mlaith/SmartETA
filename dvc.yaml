@@ -11,6 +11,15 @@ stages:
     outs:
       - data/raw:
           persist: true     # keep already-downloaded files; ingest skips them
+  weather:
+    cmd: python -m smarteta.weather
+    deps:
+      - smarteta/weather.py
+    params:
+      - data.year
+    outs:
+      - data/external:
+          persist: true     # keep already-downloaded files
   prepare:
     cmd: python -m smarteta.prepare
     deps:

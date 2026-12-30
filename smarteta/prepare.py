@@ -1,6 +1,6 @@
 """Stage 2 - validate, sample and split chronologically.
 
-Output: data/processed/{train,val,test}.parquet and reports/validation_report.{json,md}
+Output: data/processed/{train,val,test,replay}.parquet and reports/validation_report.{json,md}
 """
 import json
 
@@ -31,7 +31,7 @@ def main() -> None:
     df = pd.concat(parts, ignore_index=True)
     month = df["pickup_datetime"].dt.month
     split_rows = {}
-    for name in ("train", "val", "test"):
+    for name in ("train", "val", "test", "replay"):
         part = df[month.isin(s[f"{name}_months"])].reset_index(drop=True)
         part.to_parquet(PROCESSED / f"{name}.parquet", index=False)
         split_rows[name] = len(part)
