@@ -10,6 +10,9 @@ data:
       - job_name: smarteta-api
         dns_sd_configs:
           - {names: [smarteta-api-pods.default.svc.cluster.local], type: A, port: 8000, refresh_interval: 5s}
+      - job_name: replay
+        dns_sd_configs:
+          - {names: [replay.default.svc.cluster.local], type: A, port: 8001, refresh_interval: 5s}
   alerts.yml: |
     groups:
       - name: service
@@ -23,6 +26,16 @@ data:
           - alert: HighErrorRate
             expr: sum(rate(smarteta_request_seconds_count{route="/predict",status=~"5.."}[1m])) / sum(rate(smarteta_request_seconds_count{route="/predict"}[1m])) > 0.01
             for: 1m
+      - name: model               # drift is a warning to look; only labelled error shows real degradation
+        rules:
+          - alert: LiveErrorHigh
+            expr: smarteta_live_mae_minutes{borough="all"} > on(instance) 1.2 * smarteta_reference_mae_minutes   # 20% worse than on the test months
+          - alert: InputDrift
+            expr: smarteta_drift_psi > 0.2       # common rule of thumb for a large shift
+          - alert: StaleTraffic
+            expr: smarteta_traffic_age_seconds > 900
+          - alert: TrainingServingSkew
+            expr: smarteta_feature_skew_max > 0.001
 ---
 apiVersion: apps/v1
 kind: Deployment

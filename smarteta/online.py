@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import redis
 
-from smarteta.context import MAX_LOG, MAX_WEATHER_AGE, WEATHER, WINDOWS, key_columns, traffic_features
+from smarteta.context import MAX_WEATHER_AGE, WEATHER, WINDOWS, key_columns, log_ratio, traffic_features
 from smarteta.features import usual_minutes
 from smarteta.weather import WEATHER_COLUMNS, ZONE_STATION
 
@@ -27,7 +27,7 @@ def seconds(t: datetime) -> int:
 class OnlineStore:
     def __init__(self, client: redis.Redis, zones: pd.DataFrame, stats: dict):
         self.r = client
-        self.usual = usual_minutes(stats)
+        self.zones, self.usual = zones, usual_minutes(stats)
         pu, do = np.divmod(np.arange(266 * 266), 266)
         cols = key_columns(pu, do, zones)
         self.pair_col, self.city_col = cols[:, 1].reshape(266, 266), int(cols[0, 2])
@@ -36,19 +36,20 @@ class OnlineStore:
     def _columns(self, pu: int, do: int) -> list[int]:
         return [pu, int(self.pair_col[pu, do]), self.city_col]
 
-    def add_trip(self, pu: int, do: int, pickup: datetime, dropoff: datetime, pipe=None) -> None:
-        """Call when a trip ENDS."""
-        usual, actual = self.usual[pu, do, pickup.hour], (dropoff - pickup).total_seconds() / 60
-        if not (usual > 0 and 1 <= actual <= 180):      # same validity rule as the offline data
-            return
-        y, key = float(min(max(math.log(actual / usual), -MAX_LOG), MAX_LOG)), f"traffic:{seconds(dropoff) // 300}"
-        p = pipe if pipe is not None else self.r.pipeline(transaction=False)
-        for c in self._columns(pu, do):
-            p.hincrbyfloat(key, f"s{c}", y)
-            p.hincrby(key, f"n{c}", 1)
-        p.expire(key, TTL)
-        if pipe is None:
-            p.execute()
+    def put_bucket(self, start: datetime, trips: pd.DataFrame) -> None:
+        """Store all trips that ended in the 5 minutes from `start`. Overwrites, so a retry never counts a trip twice."""
+        y, cols = log_ratio(trips, self.usual), key_columns(trips["PULocationID"], trips["DOLocationID"], self.zones)
+        keep = np.isfinite(y) & trips["duration_min"].between(1, 180).to_numpy()   # same validity rule as offline
+        cols, y = cols[keep].ravel(), np.repeat(y[keep].astype(float), 3)
+        fields = {}
+        for c in np.unique(cols):
+            fields[f"s{c}"], fields[f"n{c}"] = float(y[cols == c].sum()), int((cols == c).sum())
+        key, p = f"traffic:{seconds(start) // 300}", self.r.pipeline(transaction=True)
+        p.delete(key)
+        if fields:
+            p.hset(key, mapping=fields)
+            p.expire(key, TTL)
+        p.execute()
 
     def add_weather(self, station: str, observed_at: datetime, available_at: datetime, values: dict) -> None:
         report = {"observed": seconds(observed_at), **{c: values[c] for c in WEATHER_COLUMNS if pd.notna(values[c])}}

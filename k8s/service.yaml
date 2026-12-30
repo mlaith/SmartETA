@@ -15,3 +15,12 @@ spec:
   clusterIP: None
   selector: {app: smarteta-api}
   ports: [{port: 8000}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: replay
+spec:
+  clusterIP: None
+  selector: {app: replay}
+  ports: [{port: 8001}]

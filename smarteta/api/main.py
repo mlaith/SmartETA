@@ -13,7 +13,7 @@ import joblib
 import redis
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from smarteta.config import MODELS
 from smarteta.context import LEVELS
@@ -52,6 +52,13 @@ class TripRequest(BaseModel):
     pickup_zone: int = Field(..., ge=1, le=263, description="TLC pickup LocationID (1-263)")
     dropoff_zone: int = Field(..., ge=1, le=263, description="TLC dropoff LocationID (1-263)")
     pickup_datetime: datetime = Field(..., description="Planned pickup time; NYC local time unless it has a UTC offset")
+
+    @field_validator("pickup_datetime")
+    @classmethod
+    def plausible_year(cls, t: datetime) -> datetime:
+        if not 2000 <= t.year <= 2100:      # extreme dates overflow the time arithmetic
+            raise ValueError("pickup_datetime must be between 2000 and 2100")
+        return t
 
 
 class TripResponse(BaseModel):

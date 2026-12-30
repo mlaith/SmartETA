@@ -21,9 +21,10 @@ def test_online_equals_offline(zones):
     grid.add(trips, usual_minutes(stats))
     store = OnlineStore(fakeredis.FakeRedis(), zones, stats)
     store.station = dict.fromkeys(range(1, 264), "NYC")
-    for t in trips.itertuples():
-        store.add_trip(t.PULocationID, t.DOLocationID, t.pickup_datetime,
-                       t.pickup_datetime + pd.Timedelta(seconds=round(t.duration_min * 60)))
+    ended = trips["pickup_datetime"] + pd.to_timedelta((trips["duration_min"] * 60).round(), unit="s")
+    for start, group in trips.groupby(ended.dt.floor("5min")):
+        store.put_bucket(start, group)
+        store.put_bucket(start, group)          # a retry must not count trips twice
     for w in weather.to_dict("records"):
         store.add_weather(w["station"], w["observed_at"], w["available_at"], w)
 

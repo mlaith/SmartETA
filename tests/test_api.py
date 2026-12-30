@@ -2,6 +2,7 @@ from datetime import datetime
 
 import fakeredis
 import joblib
+import pandas as pd
 import pytest
 import redis
 from fastapi.testclient import TestClient
@@ -53,8 +54,8 @@ def test_predict_uses_live_data_and_survives_redis_failure(client):
     client.get("/health")                                   # loads the model
     m, r = api._state["model"], fakeredis.FakeRedis()
     store = api._state["store"] = OnlineStore(r, m.zones, m.stats)
-    for _ in range(12):
-        store.add_trip(3, 4, datetime(2024, 9, 1, 9, 40), datetime(2024, 9, 1, 9, 55))
+    store.put_bucket(datetime(2024, 9, 1, 9, 55), pd.DataFrame({
+        "PULocationID": [3] * 12, "DOLocationID": 4, "duration_min": 15.0, "pickup_datetime": pd.Timestamp("2024-09-01 09:40")}))
     store.add_weather(store.station[3], datetime(2024, 9, 1, 9, 51), datetime(2024, 9, 1, 10, 1),
                       {"temp_c": 20.0, "wind_ms": 3.0, "visibility_km": 16.0, "precip_mm": 0.0})
     body = client.post("/predict", json=TRIP).json()
@@ -83,6 +84,8 @@ def test_metrics_count_requests_by_route_and_status(client):
     {"pickup_zone": 264, "dropoff_zone": 4, "pickup_datetime": "2024-09-01T10:00:00"},
     {"pickup_zone": 3, "dropoff_zone": 4},
     {"pickup_zone": 3, "dropoff_zone": 4, "pickup_datetime": "not a date"},
+    {"pickup_zone": 3, "dropoff_zone": 4, "pickup_datetime": "9999-12-31T23:59:00"},
+    {"pickup_zone": 3, "dropoff_zone": 4, "pickup_datetime": "0001-01-01T00:00:00Z"},
 ])
 def test_predict_rejects_bad_input(client, bad):
     assert client.post("/predict", json=bad).status_code == 422
