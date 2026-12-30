@@ -33,7 +33,7 @@ kubectl apply -f k8s/jobs/replay.yaml
 ```
 
 Takes about 14 minutes at full speed. For a live demo, shorten it with the arguments shown in `k8s/jobs/replay.yaml`.
-Watch `smarteta_live_mae_minutes` and `smarteta_drift_psi` in Prometheus. Import images one at a time.
+Watch `smarteta_live_mae_minutes` and `smarteta_drift_psi` in Prometheus (drift appears after 7 simulated days). Import images one at a time.
 
 Add `--outage-start 2024-11-21T17:00 --outage-minutes 60` to stop the traffic feed for an hour and watch the fallback.
 

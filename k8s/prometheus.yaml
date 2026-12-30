@@ -34,6 +34,8 @@ data:
             expr: smarteta_drift_psi > 0.2       # common rule of thumb for a large shift
           - alert: StaleTraffic
             expr: smarteta_traffic_age_seconds > 900
+          - alert: LiveDataMissing    # an outage, not skew: clears by itself once live data is back
+            expr: increase(smarteta_replay_missing_live_data_total[1m]) > 0
           - alert: TrainingServingSkew
             expr: smarteta_feature_skew_max > 0.001
 ---
