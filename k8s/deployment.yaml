@@ -1,10 +1,11 @@
-# DRAFT - not yet verified on a cluster (Stage 2)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: smarteta-api
 spec:
   replicas: 2
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # never drop below the wanted number of ready pods
   selector:
     matchLabels: {app: smarteta-api}
   template:
@@ -13,12 +14,25 @@ spec:
     spec:
       containers:
         - name: api
-          image: smarteta-api:0.1
+          image: smarteta-api:0.3
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8000}]
-          readinessProbe:
+          env:
+            - {name: OMP_NUM_THREADS, value: "1"}     # LightGBM would otherwise start one thread per host core
+            - {name: REDIS_URL, value: "redis://redis:6379/0"}
+          readinessProbe:                             # 503 until the model is loaded
             httpGet: {path: /health, port: 8000}
-            initialDelaySeconds: 5
+            periodSeconds: 3
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 8000}
+            initialDelaySeconds: 20
+          lifecycle:
+            preStop: {exec: {command: [sleep, "5"]}}  # let the Service stop sending traffic before shutdown
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
+            requests: {cpu: 250m, memory: 384Mi}
             limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

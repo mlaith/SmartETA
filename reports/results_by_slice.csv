@@ -1,0 +1,197 @@
+model,split,slice,value,n,mae
+global_median,val,pickup_borough,Bronx,1257,25.529
+global_median,val,pickup_borough,Brooklyn,6076,18.734
+global_median,val,pickup_borough,EWR,8,13.554
+global_median,val,pickup_borough,Manhattan,350659,6.866
+global_median,val,pickup_borough,Queens,41977,23.661
+global_median,val,pickup_borough,Staten Island,23,14.819
+global_median,val,airport_trip,no,354517,6.77
+global_median,val,airport_trip,yes,45483,25.22
+global_median,val,time_of_day,evening rush,106008,9.24
+global_median,val,time_of_day,midday,132378,9.827
+global_median,val,time_of_day,morning rush,42334,8.768
+global_median,val,time_of_day,night,119280,7.506
+global_median,val,rain,no,374201,8.918
+global_median,val,rain,yes,25799,8.132
+global_median,test,pickup_borough,Bronx,1256,23.87
+global_median,test,pickup_borough,Brooklyn,6627,17.676
+global_median,test,pickup_borough,EWR,3,10.4
+global_median,test,pickup_borough,Manhattan,354689,7.511
+global_median,test,pickup_borough,Queens,37409,27.209
+global_median,test,pickup_borough,Staten Island,16,17.72
+global_median,test,airport_trip,no,359475,7.363
+global_median,test,airport_trip,yes,40525,29.186
+global_median,test,time_of_day,evening rush,107438,10.315
+global_median,test,time_of_day,midday,123138,11.13
+global_median,test,time_of_day,morning rush,43672,9.285
+global_median,test,time_of_day,night,125752,7.517
+global_median,test,rain,no,387635,9.575
+global_median,test,rain,yes,12365,9.533
+pair_hour_median,val,pickup_borough,Bronx,1257,16.016
+pair_hour_median,val,pickup_borough,Brooklyn,6076,10.004
+pair_hour_median,val,pickup_borough,EWR,8,7.582
+pair_hour_median,val,pickup_borough,Manhattan,350659,3.492
+pair_hour_median,val,pickup_borough,Queens,41977,6.585
+pair_hour_median,val,pickup_borough,Staten Island,23,15.539
+pair_hour_median,val,airport_trip,no,354517,3.643
+pair_hour_median,val,airport_trip,yes,45483,6.392
+pair_hour_median,val,time_of_day,evening rush,106008,3.976
+pair_hour_median,val,time_of_day,midday,132378,4.448
+pair_hour_median,val,time_of_day,morning rush,42334,4.403
+pair_hour_median,val,time_of_day,night,119280,3.232
+pair_hour_median,val,rain,no,374201,3.96
+pair_hour_median,val,rain,yes,25799,3.887
+pair_hour_median,test,pickup_borough,Bronx,1256,15.537
+pair_hour_median,test,pickup_borough,Brooklyn,6627,9.609
+pair_hour_median,test,pickup_borough,EWR,3,1.139
+pair_hour_median,test,pickup_borough,Manhattan,354689,4.04
+pair_hour_median,test,pickup_borough,Queens,37409,8.187
+pair_hour_median,test,pickup_borough,Staten Island,16,16.613
+pair_hour_median,test,airport_trip,no,359475,4.173
+pair_hour_median,test,airport_trip,yes,40525,7.962
+pair_hour_median,test,time_of_day,evening rush,107438,4.707
+pair_hour_median,test,time_of_day,midday,123138,5.345
+pair_hour_median,test,time_of_day,morning rush,43672,4.777
+pair_hour_median,test,time_of_day,night,125752,3.58
+pair_hour_median,test,rain,no,387635,4.554
+pair_hour_median,test,rain,yes,12365,4.659
+ridge,val,pickup_borough,Bronx,1257,15.724
+ridge,val,pickup_borough,Brooklyn,6076,9.984
+ridge,val,pickup_borough,EWR,8,8.113
+ridge,val,pickup_borough,Manhattan,350659,3.614
+ridge,val,pickup_borough,Queens,41977,6.573
+ridge,val,pickup_borough,Staten Island,23,18.132
+ridge,val,airport_trip,no,354517,3.763
+ridge,val,airport_trip,yes,45483,6.378
+ridge,val,time_of_day,evening rush,106008,4.109
+ridge,val,time_of_day,midday,132378,4.493
+ridge,val,time_of_day,morning rush,42334,4.4
+ridge,val,time_of_day,night,119280,3.418
+ridge,val,rain,no,374201,4.073
+ridge,val,rain,yes,25799,3.879
+ridge,test,pickup_borough,Bronx,1256,15.143
+ridge,test,pickup_borough,Brooklyn,6627,9.394
+ridge,test,pickup_borough,EWR,3,5.989
+ridge,test,pickup_borough,Manhattan,354689,3.964
+ridge,test,pickup_borough,Queens,37409,8.101
+ridge,test,pickup_borough,Staten Island,16,12.931
+ridge,test,airport_trip,no,359475,4.087
+ridge,test,airport_trip,yes,40525,7.931
+ridge,test,time_of_day,evening rush,107438,4.595
+ridge,test,time_of_day,midday,123138,5.11
+ridge,test,time_of_day,morning rush,43672,4.61
+ridge,test,time_of_day,night,125752,3.708
+ridge,test,rain,no,387635,4.474
+ridge,test,rain,yes,12365,4.546
+lightgbm,val,pickup_borough,Bronx,1257,11.806
+lightgbm,val,pickup_borough,Brooklyn,6076,8.175
+lightgbm,val,pickup_borough,EWR,8,5.058
+lightgbm,val,pickup_borough,Manhattan,350659,3.328
+lightgbm,val,pickup_borough,Queens,41977,6.282
+lightgbm,val,pickup_borough,Staten Island,23,14.203
+lightgbm,val,airport_trip,no,354517,3.418
+lightgbm,val,airport_trip,yes,45483,6.246
+lightgbm,val,time_of_day,evening rush,106008,3.88
+lightgbm,val,time_of_day,midday,132378,4.241
+lightgbm,val,time_of_day,morning rush,42334,3.889
+lightgbm,val,time_of_day,night,119280,3.004
+lightgbm,val,rain,no,374201,3.754
+lightgbm,val,rain,yes,25799,3.53
+lightgbm,test,pickup_borough,Bronx,1256,11.002
+lightgbm,test,pickup_borough,Brooklyn,6627,7.538
+lightgbm,test,pickup_borough,EWR,3,1.59
+lightgbm,test,pickup_borough,Manhattan,354689,3.743
+lightgbm,test,pickup_borough,Queens,37409,6.83
+lightgbm,test,pickup_borough,Staten Island,16,13.361
+lightgbm,test,airport_trip,no,359475,3.82
+lightgbm,test,airport_trip,yes,40525,6.753
+lightgbm,test,time_of_day,evening rush,107438,4.331
+lightgbm,test,time_of_day,midday,123138,4.824
+lightgbm,test,time_of_day,morning rush,43672,4.053
+lightgbm,test,time_of_day,night,125752,3.266
+lightgbm,test,rain,no,387635,4.11
+lightgbm,test,rain,yes,12365,4.342
+lightgbm_weather,val,pickup_borough,Bronx,1257,11.838
+lightgbm_weather,val,pickup_borough,Brooklyn,6076,8.247
+lightgbm_weather,val,pickup_borough,EWR,8,5.194
+lightgbm_weather,val,pickup_borough,Manhattan,350659,3.336
+lightgbm_weather,val,pickup_borough,Queens,41977,6.478
+lightgbm_weather,val,pickup_borough,Staten Island,23,14.724
+lightgbm_weather,val,airport_trip,no,354517,3.427
+lightgbm_weather,val,airport_trip,yes,45483,6.422
+lightgbm_weather,val,time_of_day,evening rush,106008,3.913
+lightgbm_weather,val,time_of_day,midday,132378,4.284
+lightgbm_weather,val,time_of_day,morning rush,42334,3.896
+lightgbm_weather,val,time_of_day,night,119280,3.019
+lightgbm_weather,val,rain,no,374201,3.782
+lightgbm_weather,val,rain,yes,25799,3.557
+lightgbm_weather,test,pickup_borough,Bronx,1256,11.037
+lightgbm_weather,test,pickup_borough,Brooklyn,6627,7.564
+lightgbm_weather,test,pickup_borough,EWR,3,1.136
+lightgbm_weather,test,pickup_borough,Manhattan,354689,3.731
+lightgbm_weather,test,pickup_borough,Queens,37409,6.799
+lightgbm_weather,test,pickup_borough,Staten Island,16,13.867
+lightgbm_weather,test,airport_trip,no,359475,3.809
+lightgbm_weather,test,airport_trip,yes,40525,6.722
+lightgbm_weather,test,time_of_day,evening rush,107438,4.307
+lightgbm_weather,test,time_of_day,midday,123138,4.806
+lightgbm_weather,test,time_of_day,morning rush,43672,4.068
+lightgbm_weather,test,time_of_day,night,125752,3.258
+lightgbm_weather,test,rain,no,387635,4.103
+lightgbm_weather,test,rain,yes,12365,4.159
+lightgbm_traffic,val,pickup_borough,Bronx,1257,11.628
+lightgbm_traffic,val,pickup_borough,Brooklyn,6076,8.132
+lightgbm_traffic,val,pickup_borough,EWR,8,4.941
+lightgbm_traffic,val,pickup_borough,Manhattan,350659,3.174
+lightgbm_traffic,val,pickup_borough,Queens,41977,5.355
+lightgbm_traffic,val,pickup_borough,Staten Island,23,13.91
+lightgbm_traffic,val,airport_trip,no,354517,3.281
+lightgbm_traffic,val,airport_trip,yes,45483,5.255
+lightgbm_traffic,val,time_of_day,evening rush,106008,3.574
+lightgbm_traffic,val,time_of_day,midday,132378,3.908
+lightgbm_traffic,val,time_of_day,morning rush,42334,3.656
+lightgbm_traffic,val,time_of_day,night,119280,2.945
+lightgbm_traffic,val,rain,no,374201,3.508
+lightgbm_traffic,val,rain,yes,25799,3.466
+lightgbm_traffic,test,pickup_borough,Bronx,1256,11.058
+lightgbm_traffic,test,pickup_borough,Brooklyn,6627,7.496
+lightgbm_traffic,test,pickup_borough,EWR,3,1.325
+lightgbm_traffic,test,pickup_borough,Manhattan,354689,3.566
+lightgbm_traffic,test,pickup_borough,Queens,37409,6.106
+lightgbm_traffic,test,pickup_borough,Staten Island,16,14.375
+lightgbm_traffic,test,airport_trip,no,359475,3.648
+lightgbm_traffic,test,airport_trip,yes,40525,6.062
+lightgbm_traffic,test,time_of_day,evening rush,107438,4.055
+lightgbm_traffic,test,time_of_day,midday,123138,4.53
+lightgbm_traffic,test,time_of_day,morning rush,43672,3.899
+lightgbm_traffic,test,time_of_day,night,125752,3.127
+lightgbm_traffic,test,rain,no,387635,3.89
+lightgbm_traffic,test,rain,yes,12365,3.989
+lightgbm_weather_traffic,val,pickup_borough,Bronx,1257,11.752
+lightgbm_weather_traffic,val,pickup_borough,Brooklyn,6076,8.154
+lightgbm_weather_traffic,val,pickup_borough,EWR,8,5.121
+lightgbm_weather_traffic,val,pickup_borough,Manhattan,350659,3.176
+lightgbm_weather_traffic,val,pickup_borough,Queens,41977,5.361
+lightgbm_weather_traffic,val,pickup_borough,Staten Island,23,14.269
+lightgbm_weather_traffic,val,airport_trip,no,354517,3.284
+lightgbm_weather_traffic,val,airport_trip,yes,45483,5.26
+lightgbm_weather_traffic,val,time_of_day,evening rush,106008,3.572
+lightgbm_weather_traffic,val,time_of_day,midday,132378,3.913
+lightgbm_weather_traffic,val,time_of_day,morning rush,42334,3.661
+lightgbm_weather_traffic,val,time_of_day,night,119280,2.949
+lightgbm_weather_traffic,val,rain,no,374201,3.511
+lightgbm_weather_traffic,val,rain,yes,25799,3.469
+lightgbm_weather_traffic,test,pickup_borough,Bronx,1256,11.0
+lightgbm_weather_traffic,test,pickup_borough,Brooklyn,6627,7.455
+lightgbm_weather_traffic,test,pickup_borough,EWR,3,1.353
+lightgbm_weather_traffic,test,pickup_borough,Manhattan,354689,3.567
+lightgbm_weather_traffic,test,pickup_borough,Queens,37409,6.115
+lightgbm_weather_traffic,test,pickup_borough,Staten Island,16,14.543
+lightgbm_weather_traffic,test,airport_trip,no,359475,3.648
+lightgbm_weather_traffic,test,airport_trip,yes,40525,6.07
+lightgbm_weather_traffic,test,time_of_day,evening rush,107438,4.059
+lightgbm_weather_traffic,test,time_of_day,midday,123138,4.531
+lightgbm_weather_traffic,test,time_of_day,morning rush,43672,3.905
+lightgbm_weather_traffic,test,time_of_day,night,125752,3.125
+lightgbm_weather_traffic,test,rain,no,387635,3.891
+lightgbm_weather_traffic,test,rain,yes,12365,3.984

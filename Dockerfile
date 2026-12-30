@@ -7,6 +7,7 @@ COPY requirements-serve.txt .
 RUN pip install --no-cache-dir -r requirements-serve.txt
 COPY params.yaml .
 COPY smarteta/ smarteta/
-COPY models/best/ models/best/
+COPY models/serving/ models/serving/
+USER 1000
 EXPOSE 8000
 CMD ["uvicorn", "smarteta.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

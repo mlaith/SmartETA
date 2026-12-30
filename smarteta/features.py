@@ -10,7 +10,7 @@ import holidays
 import numpy as np
 import pandas as pd
 
-from smarteta.config import FEATURES, PROCESSED, TARGET, ZONE_FILE, load_params
+from smarteta.config import DATA, FEATURES, TARGET, ZONE_FILE, load_params
 
 CATEGORICAL = ["PULocationID", "DOLocationID", "pu_borough", "do_borough"]
 NUMERIC = ["hour", "minute_of_day", "dow", "month", "is_weekend", "is_holiday",
@@ -57,6 +57,15 @@ def fit_pair_stats(train: pd.DataFrame, min_count: int = 5) -> dict[str, pd.Data
             "global_median": float(train[TARGET].median())}
 
 
+def usual_minutes(stats: dict) -> np.ndarray:
+    """Usual duration as an array [pickup zone, dropoff zone, hour]; NaN where the route is unknown."""
+    a = np.full((266, 266, 24), np.nan, dtype="float32")
+    p, h = stats["pair"], stats["pair_hour"]
+    a[p["PULocationID"], p["DOLocationID"]] = p["pair_median"].to_numpy()[:, None]
+    a[h["PULocationID"], h["DOLocationID"], h["hour"]] = h["pair_hour_median"]
+    return a
+
+
 def build_features(req: pd.DataFrame, zones: pd.DataFrame, stats: dict) -> pd.DataFrame:
     """Turn raw booking requests into the model feature table (row order preserved)."""
     df = req[["PULocationID", "DOLocationID"]].astype("int16").reset_index(drop=True)
@@ -75,10 +84,13 @@ def build_features(req: pd.DataFrame, zones: pd.DataFrame, stats: dict) -> pd.Da
 
 
 def main() -> None:
-    """DVC 'features' stage: fit train-only statistics and save them for inspection/training."""
+    """DVC 'features' stage: fit training-period statistics and save them for inspection/training."""
     params = load_params()
     FEATURES.mkdir(parents=True, exist_ok=True)
-    train = pd.read_parquet(PROCESSED / "train.parquet")
+    # Fit on training-period trips that are NOT in the training sample: otherwise each training row
+    # would help compute its own feature, making the model trust these medians too much.
+    train = pd.concat([pd.read_parquet(DATA / "trips" / f"{m:02d}.parquet", filters=[("sampled", "==", False)])
+                       for m in params["split"]["train_months"]], ignore_index=True)
     stats = fit_pair_stats(train, params["features"]["min_pair_count"])
     for k in ("pair", "pair_hour", "pu", "do"):
         stats[k].to_parquet(FEATURES / f"{k}_stats.parquet", index=False)

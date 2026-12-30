@@ -1,0 +1,106 @@
+{
+  "target": 0.8,
+  "margin_min_by_borough": {
+    "EWR": 0.15,
+    "Queens": 0.35,
+    "Bronx": 2.62,
+    "Manhattan": 0.12,
+    "Staten Island": 0.15,
+    "Brooklyn": 1.79,
+    "Unknown": 0.15,
+    "nan": 0.15
+  },
+  "test_mae_during_outage": {
+    "with_live_traffic": 3.893,
+    "traffic_missing_same_model": 4.594,
+    "traffic_missing_fallback_model": 4.118
+  },
+  "test": {
+    "coverage": 0.8,
+    "mean_width_min": 11.96
+  },
+  "test_uncalibrated": {
+    "coverage": 0.7853,
+    "mean_width_min": 11.61
+  },
+  "test_by_slice": {
+    "pickup_borough": {
+      "Bronx": {
+        "n": 1256,
+        "coverage": 0.8105,
+        "mean_width_min": 35.48
+      },
+      "Brooklyn": {
+        "n": 6627,
+        "coverage": 0.8059,
+        "mean_width_min": 22.9
+      },
+      "EWR": {
+        "n": 3,
+        "coverage": 0.6667,
+        "mean_width_min": 6.46
+      },
+      "Manhattan": {
+        "n": 354689,
+        "coverage": 0.8017,
+        "mean_width_min": 11.0
+      },
+      "Queens": {
+        "n": 37409,
+        "coverage": 0.7826,
+        "mean_width_min": 18.3
+      },
+      "Staten Island": {
+        "n": 16,
+        "coverage": 0.625,
+        "mean_width_min": 36.63
+      }
+    },
+    "airport_trip": {
+      "no": {
+        "n": 359475,
+        "coverage": 0.8016,
+        "mean_width_min": 11.25
+      },
+      "yes": {
+        "n": 40525,
+        "coverage": 0.7852,
+        "mean_width_min": 18.27
+      }
+    },
+    "time_of_day": {
+      "evening rush": {
+        "n": 107438,
+        "coverage": 0.8059,
+        "mean_width_min": 12.65
+      },
+      "midday": {
+        "n": 123138,
+        "coverage": 0.7971,
+        "mean_width_min": 13.78
+      },
+      "morning rush": {
+        "n": 43672,
+        "coverage": 0.8003,
+        "mean_width_min": 11.9
+      },
+      "night": {
+        "n": 125752,
+        "coverage": 0.7976,
+        "mean_width_min": 9.59
+      }
+    },
+    "rain": {
+      "no": {
+        "n": 387635,
+        "coverage": 0.7998,
+        "mean_width_min": 11.95
+      },
+      "yes": {
+        "n": 12365,
+        "coverage": 0.8062,
+        "mean_width_min": 12.33
+      }
+    }
+  }
+}

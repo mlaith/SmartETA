@@ -319,11 +319,76 @@
         "removed": 3546649,
         "remaining": 200000
       }
+    ],
+    "2024-11": [
+      {
+        "rule": "raw rows",
+        "removed": 0,
+        "remaining": 3646369
+      },
+      {
+        "rule": "missing pickup/dropoff time or zone",
+        "removed": 0,
+        "remaining": 3646369
+      },
+      {
+        "rule": "unknown zone (264/265 or not 1-263)",
+        "removed": 32984,
+        "remaining": 3613385
+      },
+      {
+        "rule": "pickup outside the file's month",
+        "removed": 50,
+        "remaining": 3613335
+      },
+      {
+        "rule": "duration outside 1-180 min",
+        "removed": 43502,
+        "remaining": 3569833
+      },
+      {
+        "rule": "fixed-seed sample (seed 42+month)",
+        "removed": 3369833,
+        "remaining": 200000
+      }
+    ],
+    "2024-12": [
+      {
+        "rule": "raw rows",
+        "removed": 0,
+        "remaining": 3668371
+      },
+      {
+        "rule": "missing pickup/dropoff time or zone",
+        "removed": 0,
+        "remaining": 3668371
+      },
+      {
+        "rule": "unknown zone (264/265 or not 1-263)",
+        "removed": 35295,
+        "remaining": 3633076
+      },
+      {
+        "rule": "pickup outside the file's month",
+        "removed": 34,
+        "remaining": 3633042
+      },
+      {
+        "rule": "duration outside 1-180 min",
+        "removed": 46563,
+        "remaining": 3586479
+      },
+      {
+        "rule": "fixed-seed sample (seed 42+month)",
+        "removed": 3386479,
+        "remaining": 200000
+      }
     ]
   },
   "split_rows": {
     "train": 1200000,
     "val": 400000,
-    "test": 400000
+    "test": 400000,
+    "replay": 400000
   }
 }

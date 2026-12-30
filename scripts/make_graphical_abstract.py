@@ -6,7 +6,8 @@ from matplotlib.patches import FancyBboxPatch
 TEXT, TEXT2, BLUE, BLUE_LIGHT, GRID = "#191919", "#666666", "#257de0", "#b9d6f7", "#e6e6e6"
 res = pd.read_csv("reports/results.csv").sort_values("test_mae", ascending=False)
 labels = {"global_median": "Global median", "pair_hour_median": "Pair × hour median",
-          "ridge": "Ridge", "lightgbm": "LightGBM"}
+          "ridge": "Ridge", "lightgbm": "LightGBM", "lightgbm_weather": "+ weather",
+          "lightgbm_traffic": "+ traffic", "lightgbm_weather_traffic": "+ both"}
 
 fig = plt.figure(figsize=(13, 4.6), dpi=200)
 fig.patch.set_facecolor("white")
@@ -52,7 +53,7 @@ a2.text(0.5, -0.02, "versioned with DVC · tested with pytest · GitHub Actions 
 # Panel 3: outcome (real numbers)
 a3 = fig.add_axes([0.82, 0.2, 0.16, 0.58])
 names = [labels[m] for m in res["model"]]
-colors = [BLUE if m == "lightgbm" else BLUE_LIGHT for m in res["model"]]
+colors = [BLUE if m == "lightgbm_traffic" else BLUE_LIGHT for m in res["model"]]
 bars = a3.barh(names, res["test_mae"], color=colors, height=0.6)
 for b, v in zip(bars, res["test_mae"]):
     a3.text(v + 0.15, b.get_y() + b.get_height() / 2, f"{v:.2f}", va="center", fontsize=8.5, color=TEXT)

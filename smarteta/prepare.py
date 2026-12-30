@@ -1,12 +1,13 @@
 """Stage 2 - validate, sample and split chronologically.
 
-Output: data/processed/{train,val,test}.parquet and reports/validation_report.{json,md}
+Output: data/processed/{train,val,test,replay}.parquet and reports/validation_report.{json,md}
+Also data/trips/{month}.parquet: ALL valid trips, needed for traffic features (the sample is too sparse).
 """
 import json
 
 import pandas as pd
 
-from smarteta.config import PROCESSED, REPORTS, load_params, raw_trip_file
+from smarteta.config import DATA, PROCESSED, REPORTS, load_params, raw_trip_file
 from smarteta.validate import KEEP, apply_rules
 
 
@@ -15,6 +16,7 @@ def main() -> None:
     p, s = params["data"], params["split"]
     PROCESSED.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
+    (DATA / "trips").mkdir(parents=True, exist_ok=True)
 
     parts, report = [], {}
     for m in p["months"]:
@@ -22,6 +24,8 @@ def main() -> None:
         clean, log = apply_rules(raw, p["year"], m, p["min_minutes"], p["max_minutes"])
         n = min(p["sample_per_month"], len(clean))
         sample = clean.sample(n=n, random_state=p["seed"] + m).sort_values("pickup_datetime")
+        clean["sampled"] = clean.index.isin(sample.index)
+        clean.to_parquet(DATA / "trips" / f"{m:02d}.parquet", index=False)
         log.append({"rule": f"fixed-seed sample (seed {p['seed']}+month)",
                     "removed": len(clean) - n, "remaining": n})
         report[f"{p['year']}-{m:02d}"] = log
@@ -31,7 +35,7 @@ def main() -> None:
     df = pd.concat(parts, ignore_index=True)
     month = df["pickup_datetime"].dt.month
     split_rows = {}
-    for name in ("train", "val", "test"):
+    for name in ("train", "val", "test", "replay"):
         part = df[month.isin(s[f"{name}_months"])].reset_index(drop=True)
         part.to_parquet(PROCESSED / f"{name}.parquet", index=False)
         split_rows[name] = len(part)

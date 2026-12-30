@@ -1,0 +1,45 @@
+{
+  "setup": "16 concurrent clients inside the cluster, 8 s per run, 1 CPU limit per pod, live traffic in Redis",
+  "runs": [
+    {
+      "replicas": 1,
+      "n": 1801,
+      "requests_per_s": 224.5,
+      "p50_ms": 66.0,
+      "p95_ms": 112.43,
+      "failed": 0
+    },
+    {
+      "replicas": 2,
+      "n": 3009,
+      "requests_per_s": 375.0,
+      "p50_ms": 40.29,
+      "p95_ms": 77.26,
+      "failed": 0
+    },
+    {
+      "replicas": 4,
+      "n": 4051,
+      "requests_per_s": 500.3,
+      "p50_ms": 28.56,
+      "p95_ms": 67.58,
+      "failed": 0
+    },
+    {
+      "replicas": 2,
+      "n": 2997,
+      "requests_per_s": 373.3,
+      "p50_ms": 41.81,
+      "p95_ms": 77.15,
+      "failed": 0
+    },
+    {
+      "replicas": 1,
+      "n": 1824,
+      "requests_per_s": 226.7,
+      "p50_ms": 66.41,
+      "p95_ms": 97.5,
+      "failed": 0
+    }
+  ]
+}
