@@ -6,6 +6,37 @@ after the trip (distance, fare, dropoff time) is never used as an input.
 
 ITU YZV 448E MLOps course project. Everything runs end to end on a laptop.
 
+![One real trip and what was known when it was booked](reports/graphical_abstract.png)
+
+## Live demo
+
+Needs Docker Desktop and the results of `dvc repro` (sections 1 and 2 below). Register the model once, then start everything:
+
+```powershell
+python -m smarteta.registry add models/serving
+```
+```powershell
+docker compose up --build
+```
+
+- **Demo page: http://127.0.0.1:8000** Choose two zones on the map or in the lists. The page shows the time, the 80% range and
+  which live data was used, and next to it the state of the running system: real error, latency, drift and alerts.
+- Prometheus: http://127.0.0.1:9090/alerts
+
+The replay plays 9 to 13 December 2024 in about 10 minutes. The error chart starts after a few simulated hours, and the error
+passes its alert limit on the way. Drift needs 7 simulated days, so it stays empty in this short replay. To show what happens when live
+data is lost, stop Redis for a moment; the page then says that the backup model answered:
+
+```powershell
+docker compose pause redis
+```
+```powershell
+docker compose unpause redis
+```
+
+Play it again with `docker compose restart replay`; stop everything with `docker compose down`. The same page is served on Kubernetes
+at http://127.0.0.1:8080 (see `k8s/README.md`).
+
 ## Results
 
 Trained on Jan–Jun 2024, chosen on Jul–Aug (validation), reported on Sep–Oct (test). Nov–Dec is held back
@@ -71,10 +102,12 @@ smarteta/              the Python package
   robustness.py        experiments: late traffic feed, rainy days
   leakage.py           experiment: how misleading a leaky traffic feature is
   api/main.py          FastAPI service
-scripts/               latency and load benchmark, graphical abstract
+  api/static/          demo page and zone outlines
+docker-compose.yml     the live demo without Kubernetes
+scripts/               load benchmark, Kubernetes failure tests, weather analysis, figures and map
 tests/                 pytest tests (run in GitHub Actions on every push)
 k8s/, k3d.yaml         Kubernetes manifests and local K3s cluster (see k8s/README.md)
-reports/               results, validation report, progress report (LaTeX)
+reports/               results, validation report, graphical abstract
 ```
 
 ## Running it on Windows (PowerShell)
@@ -150,7 +183,8 @@ Then open http://127.0.0.1:5000 and the `smarteta-stage1` experiment.
 pytest -q
 ```
 
-The same tests run on GitHub Actions on every push (`.github/workflows/ci.yml`).
+The same tests run on GitHub Actions on every push, which also builds the API image and asks it for a prediction
+(`.github/workflows/ci.yml`).
 
 ### 5. Run the API
 
@@ -158,7 +192,7 @@ The same tests run on GitHub Actions on every push (`.github/workflows/ci.yml`).
 uvicorn smarteta.api.main:app --port 8000
 ```
 
-Then open http://127.0.0.1:8000/docs for an interactive page, or in a second terminal:
+Then open http://127.0.0.1:8000 for the demo page, http://127.0.0.1:8000/docs for the API, or in a second terminal:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict -ContentType "application/json" -Body '{"pickup_zone":161,"dropoff_zone":132,"pickup_datetime":"2024-10-15T17:30:00"}'
@@ -172,7 +206,9 @@ Latency benchmark (with the API running):
 python scripts\benchmark_latency.py -n 1000
 ```
 
-### 6. Run the API in Docker
+### 6. Run only the API in Docker
+
+Without Redis there is no live traffic, so the backup model answers; use the live demo above for the full system.
 
 Start Docker Desktop first. The image contains only the serving code and the model that is
 `champion` in the registry, so register the model first (once).
@@ -187,11 +223,18 @@ docker build -t smarteta-api:v1 .
 docker run --rm -p 8000:8000 smarteta-api:v1
 ```
 
-### 7. Rebuild the graphical abstract
+### 7. Rebuild the figure and the extra analyses
+
+Run after `dvc repro`. The first draws the graphical abstract, the second measures the effect of weather with its 95% ranges.
 
 ```powershell
 python scripts\make_graphical_abstract.py
 ```
+```powershell
+python scripts\analyze_weather.py
+```
+
+The pod-deletion and rollout tests need the cluster: see `k8s/README.md`.
 
 ## Validation rules
 
@@ -206,4 +249,4 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 
 Done: weather and traffic features (offline and in Redis), feature and leakage experiments, calibrated intervals,
 K3s deployment with Prometheus metrics and alerts, scaling test, Nov–Dec replay with live error and drift,
-retraining with a promotion gate, model registry, rollback, prediction log.
+retraining with a promotion gate, model registry, rollback, prediction log, demo page.

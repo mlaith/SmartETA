@@ -75,6 +75,12 @@ def test_predict_uses_live_data_and_survives_redis_failure(client):
     assert r.status_code == 200 and r.json()["traffic_source"] == "none" and r.json()["model"] == "plain"
 
 
+def test_demo_page_offers_every_zone(client):
+    assert "SmartETA" in client.get("/").text
+    zones = client.get("/zones.json").json()["zones"]
+    assert [z["id"] for z in zones] == list(range(1, 264)) and all(z["name"] and z["path"] for z in zones)
+
+
 def test_metrics_count_requests_by_route_and_status(client):
     client.post("/predict", json={"pickup_zone": 999})
     client.get("/no/such/page")

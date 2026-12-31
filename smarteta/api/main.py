@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 import joblib
 import redis
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field, field_validator
 
@@ -21,6 +22,7 @@ from smarteta.config import MODELS
 from smarteta.context import LEVELS
 from smarteta.online import OnlineStore
 
+STATIC = Path(__file__).with_name("static")
 MODEL_DIR = Path(os.environ.get("SMARTETA_MODEL_DIR", MODELS / "serving"))
 
 app = FastAPI(title="SmartETA", version="0.3.0")
@@ -95,6 +97,16 @@ def get_model():
 def health():
     # get_model raises 503 when there is no model, so Kubernetes keeps the pod out of rotation.
     return {"status": "ok", "model": get_model().name}
+
+
+@app.get("/", include_in_schema=False)
+def demo_page():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/zones.json", include_in_schema=False)
+def zones():
+    return FileResponse(STATIC / "zones.json")
 
 
 @app.get("/metrics", include_in_schema=False)
