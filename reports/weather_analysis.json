@@ -21,6 +21,22 @@
       "slowdown_already_in_traffic_feature_pct": 4.6
     }
   },
+  "weather_effect_on_8_rainiest_days": {
+    "with_traffic": {
+      "mae_change": 0.03,
+      "range_95_by_day": [
+        0.012,
+        0.051
+      ]
+    },
+    "without_traffic": {
+      "mae_change": -0.083,
+      "range_95_by_day": [
+        -0.156,
+        -0.008
+      ]
+    }
+  },
   "spread_of_single_trips_pct": 36.9,
   "wet_trips_pct": {
     "train": 9.4,

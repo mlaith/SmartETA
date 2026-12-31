@@ -56,7 +56,7 @@ def main() -> None:
     lat = sorted(x for part, _ in parts for x in part)
     status = sum((s for _, s in parts), Counter())
     res = {"n": len(lat), "clients": a.clients, "p50_ms": round(statistics.median(lat), 2),
-           "p95_ms": round(lat[int(0.95 * len(lat)) - 1], 2), "mean_ms": round(statistics.mean(lat), 2),
+           "p95_ms": round(lat[int(0.95 * len(lat)) - 1], 2), "max_ms": round(lat[-1], 2), "mean_ms": round(statistics.mean(lat), 2),
            "requests_per_s": round(len(lat) / wall, 1), "failed": len(lat) - status["200"],
            "status": dict(status), "url": a.url}
     print(json.dumps(res))
