@@ -22,7 +22,7 @@ If `ingress.yaml` fails with "no matches for kind Middleware", Traefik is still 
 | `service.yaml` | load-balanced Service, plus a headless one so Prometheus sees every pod |
 | `ingress.yaml` | public entry point with rate limiting |
 | `redis.yaml` | live weather and traffic features shared by all replicas |
-| `prometheus.yaml` | scraping plus alerts for API down, p95 above 100 ms and errors above 1% |
+| `prometheus.yaml` | scraping plus 8 alerts (service, real error, drift, live data), each with a severity and what to do; nobody is notified yet |
 
 ## Replay Nov–Dec 2024 (simulated production)
 

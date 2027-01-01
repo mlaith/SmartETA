@@ -4,6 +4,8 @@ Predicts how long an NYC yellow-taxi trip will take **at booking time**, from on
 three inputs: pickup zone, dropoff zone and planned pickup time. Anything known only
 after the trip (distance, fare, dropoff time) is never used as an input.
 
+Who it is for, who it works worse for, and what it must not be used for: [MODEL_CARD.md](MODEL_CARD.md).
+
 ITU YZV 448E MLOps course project. Everything runs end to end on a laptop.
 
 ![One real trip and what was known when it was booked](reports/graphical_abstract.png)
@@ -58,8 +60,10 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
   (`reports/weather_analysis.json`, `reports/robustness.json`).
 - **Simulated production (Nov–Dec replay):** 91,500 live predictions, none failed. MAE 4.02 (test: 3.90), interval coverage
   79.2%. Error passed the alert limit (20% above test) on 3 of 61 days, worst on 12 December (5.27), when trips ran
-  longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it
-  (`reports/replay.json`).
+  longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it,
+  and the served model does not use it, so it is measured but no longer raises an alert (`reports/replay.json`).
+- **Typical, not average:** the median error is close to zero (−0.05 min on test), but some trips run very late, so the average trip takes
+  0.84 min longer than predicted (Bronx: 2.54). Relative to trip time the error is 23% in Manhattan and 31% in the Bronx (`reports/bias.json`).
 - **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
   with the data really available, worse than the correct model's 3.90 (`reports/leakage.json`).
 - **80% interval:** covers 79.8% of test trips, average width 11.9 min; Manhattan 80%, Queens 79%, Brooklyn 81%,
@@ -72,7 +76,8 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
   4.223 against 4.248. December is hard for both, so retraining alone does not fix it (`reports/retrain.json`).
 - **Promotion and rollback:** about 13 s and 9 s on Kubernetes; none of 2,427 requests sent meanwhile failed
   (`reports/rollout.json`). In a one-hour traffic outage the API kept answering with the plain model, and the
-  stale-traffic alert fired. That day was already hard without the outage, so its high error is not caused by it (`reports/replay_outage.json`).
+  stale-traffic alert fired. The error in those seven hours was 5.45, but the same trips score 5.37 without the outage: the day was hard anyway
+  (`reports/replay_outage.json`, `reports/bias.json`).
 - **Pod loss:** with 2 replicas under load, none of 4,622 requests failed while a pod was deleted six times (three normal,
   three forced). A replacement was ready in about 10 s (`reports/pod_recovery.json`).
 - **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 210 / 325 / 400 requests/s
@@ -104,7 +109,8 @@ smarteta/              the Python package
   api/main.py          FastAPI service
   api/static/          demo page and zone outlines
 docker-compose.yml     the live demo without Kubernetes
-scripts/               load benchmark, Kubernetes failure tests, weather analysis, figures and map
+MODEL_CARD.md          intended use, results per borough, limits, privacy
+scripts/               load benchmark, Kubernetes failure tests, weather and bias analysis, figures and map
 tests/                 pytest tests (run in GitHub Actions on every push)
 k8s/, k3d.yaml         Kubernetes manifests and local K3s cluster (see k8s/README.md)
 reports/               results, validation report, graphical abstract
@@ -225,13 +231,17 @@ docker run --rm -p 8000:8000 smarteta-api:v1
 
 ### 7. Rebuild the figure and the extra analyses
 
-Run after `dvc repro`. The first draws the graphical abstract, the second measures the effect of weather with its 95% ranges.
+Run after `dvc repro`. The first draws the graphical abstract, the second measures the effect of weather with its 95% ranges,
+the third measures whether predictions are too short or too long per borough.
 
 ```powershell
 python scripts\make_graphical_abstract.py
 ```
 ```powershell
 python scripts\analyze_weather.py
+```
+```powershell
+python scripts\analyze_bias.py
 ```
 
 The pod-deletion and rollout tests need the cluster: see `k8s/README.md`.
