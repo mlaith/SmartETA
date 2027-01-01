@@ -1,6 +1,10 @@
 # Model card: SmartETA trip-time model
 
-Update this card whenever a new model is promoted. Every number comes from a file in `reports/`.
+**This card describes version `8f5c1b3b`**, trained on January–June 2024. The retrained version has [its own section](#retrained-version).
+Every number comes from a file in `reports/`. Update the card whenever a new model is promoted.
+
+The version id is the start of the MLflow run id, so rebuilding the same model gives it a new id. `reports/bias.json` was made with such a
+rebuild, `97a446fb`; running it again with `8f5c1b3b` gave identical numbers.
 
 ## Model details
 
@@ -40,6 +44,19 @@ Newark (4 trips) and Staten Island (20) have too few trips to judge: do not rely
 
 - **Simulated production:** error 4.02, range covers 79.2% (`reports/replay.json`).
 - **What drives a prediction:** the usual time of the route gives 82% of the total split gain, live traffic 7%, the rest is zones and time.
+
+## Retrained version
+
+Version `cd36871d` was trained on January–September, with its range margins set on October. It passed the promotion gate against
+`8f5c1b3b`, and so did its backup model. **The September–October results above do not apply to it**, because it has seen those months.
+Its results on months it has not seen (`reports/retrain.json`):
+
+| Month | Error, `8f5c1b3b` | Error, `cd36871d` | Mean of predicted − real, `cd36871d` | 80% range covers, `cd36871d` |
+|---|---|---|---|---|
+| November (decided the promotion) | 3.769 | 3.758 | −0.79 | 80.0% |
+| December (only reported) | 4.248 | 4.223 | −1.20 | 78.7% |
+
+The gain is small, and the limits below apply to it too: in December its error was 3.91 in Manhattan and 12.46 in the Bronx.
 
 ## Known limits
 

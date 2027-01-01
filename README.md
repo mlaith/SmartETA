@@ -27,7 +27,7 @@ docker compose up --build
 
 The replay plays 9 to 13 December 2024 in about 10 minutes. The error chart starts after a few simulated hours, and the error
 passes its alert limit on the way. Drift needs 7 simulated days, so it stays empty in this short replay. To show what happens when live
-data is lost, stop Redis for a moment; the page then says that the backup model answered:
+data is lost, stop Redis for a moment; the page then says that the backup model answered and, after about 20 seconds, that the replay has stopped:
 
 ```powershell
 docker compose pause redis

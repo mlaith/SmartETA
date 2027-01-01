@@ -106,6 +106,8 @@ const SOURCES = {zone: "Live traffic from trips that just ended in this pickup z
   borough_pair: "Few recent trips in this zone, so live traffic between these two boroughs is used.",
   city: "Few recent trips nearby, so live traffic of the whole city is used.",
   none: "No live traffic for this time. The backup model answered from route and time alone."};
+// The replay waits while Redis is down, and its numbers keep their last values. Then its clock stands still: no change in three or more samples.
+const STOPPED = "changes(smarteta_replay_clock_seconds[17s]) == 0 and count_over_time(smarteta_replay_clock_seconds[17s]) >= 3";
 const DRIFT = new Set(["InputDrift"]);   // drift is a warning, not proof that the model got worse
 
 const el = (name, attrs, text) => {
@@ -180,11 +182,12 @@ function chart(mae, clock, limit) {
     el("text", {x: w, y: h - 3, fill: "#5d6369", "font-size": 13, "text-anchor": "end"}, day(run.at(-1)[0])));
 }
 
+let wasStopped = false;
 async function refresh() {
   try {
     const now = Math.floor(Date.now() / 5000) * 5, span = {start: now - 1800, end: now, step: 5};
-    const [clock, mae, ref, cov, p95, age, psi, alerts, maeLine, clockLine] = await Promise.all([
-      value("smarteta_replay_clock_seconds"), value('smarteta_live_mae_minutes{borough="all"}'), value("smarteta_reference_mae_minutes"),
+    const [clock, still, mae, ref, cov, p95, age, psi, alerts, maeLine, clockLine] = await Promise.all([
+      value("smarteta_replay_clock_seconds"), value(STOPPED), value('smarteta_live_mae_minutes{borough="all"}'), value("smarteta_reference_mae_minutes"),
       value("smarteta_live_interval_coverage"),
       value('histogram_quantile(0.95, sum by (le) (rate(smarteta_request_seconds_bucket{route="/predict"}[1m])))'),
       value("smarteta_traffic_age_seconds"), value('smarteta_drift_psi{column="traffic_30"}'),
@@ -192,9 +195,11 @@ async function refresh() {
       prom("query_range", {query: 'smarteta_live_mae_minutes{borough="all"}', ...span}),
       prom("query_range", {query: "smarteta_replay_clock_seconds", ...span})]);
     $("live").hidden = false;
-    const replaying = clock > 0;
-    $("live-message").hidden = replaying;
-    $("live-message").textContent = "No replay is running, so there are no finished trips to score.";
+    const replaying = clock > 0, stopped = replaying && still !== null;
+    $("live-message").hidden = replaying && !stopped;
+    $("live-message").className = stopped ? "error" : "";
+    $("live-message").textContent = stopped ? "The replay has stopped, so the numbers below are old. Redis may be down."
+      : "No replay is running, so there are no finished trips to score.";
     $("m-clock").textContent = replaying ? `${day(clock)}, ${local(clock).slice(11, 16)}` : "–";
     $("m-mae").textContent = mae ? `${mae.toFixed(2)} min` : "–";       // the gauge exists, at 0, before the first score
     $("m-mae").className = mae && ref && mae > 1.2 * ref ? "error" : "";
@@ -204,6 +209,7 @@ async function refresh() {
     $("m-psi").textContent = psi !== null ? psi.toFixed(2) : "–";
     chart(maeLine[0]?.values || [], clockLine[0]?.values || [], 1.2 * (ref || 3.895));
     const names = [...new Set(alerts.map(a => a.metric.alertname))].sort();
+    if (stopped) names.unshift("ReplayStopped");      // not a Prometheus alert, but "No alert is firing" would be misleading
     $("alerts").replaceChildren(...(names.length ? names : ["No alert is firing"]).map(n => {
       const li = document.createElement("li");
       li.textContent = n.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -213,10 +219,12 @@ async function refresh() {
     $("follow-row").hidden = !replaying;
     if (replaying && $("follow").checked) {
       const t = local(clock).slice(0, 16);
-      if (t !== $("when").value) { $("when").value = t; predict(); }
+      // Ask again when the replay stops: the time no longer changes, but the answer may now come from the backup model.
+      if (t !== $("when").value || (stopped && !wasStopped)) { $("when").value = t; predict(); }
     }
+    wasStopped = stopped;
   } catch {
-    $("live").hidden = true; $("follow-row").hidden = true; $("live-message").hidden = false;
+    $("live").hidden = true; $("follow-row").hidden = true; $("live-message").hidden = false; $("live-message").className = "";
     $("live-message").textContent = `Prometheus is not reachable at ${PROM}. Predictions still work.`;
   }
   setTimeout(refresh, 3000);
