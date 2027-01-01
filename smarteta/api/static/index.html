@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartETA demo</title>
+<link rel="icon" href="data:,">
+<style>
+/* No external fonts or libraries: the demo must also work offline. */
+:root{--ink:#16181b;--soft:#5d6369;--line:#d9dcdf;--taxi:#f5b800;--drop:#1f6fd6;--bad:#c62f1d;--good:#1c7c4a;--panel:#fff;--bg:#eef0f1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+header{background:var(--ink);color:#fff;padding:14px max(16px,3vw);display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:24px;margin:0}header p{margin:0;color:#c9cdd1}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;padding:16px max(16px,3vw);max-width:1400px;margin:auto}
+section{background:var(--panel);border-radius:10px;padding:16px}
+h2{font-size:17px;margin:0 0 10px}
+main>section{align-self:start;position:sticky;top:16px}
+.right{display:grid;gap:16px;align-content:start}
+#map{width:100%;height:min(68vh,640px);display:block;touch-action:manipulation}
+#map path{fill:#e3e6e8;stroke:#fff;stroke-width:3;cursor:pointer}
+#map path:hover{fill:#c4c9cd}#map path.pickup{fill:var(--taxi)}#map path.dropoff{fill:var(--drop)}#map path.pickup.dropoff{fill:#7d9a5c}
+fieldset{border:0;padding:0;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+fieldset label{display:flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form label{font-size:14px;color:var(--soft);display:block}
+select,input[type=datetime-local],button{font:inherit;width:100%;min-height:44px;border:1px solid #aeb4b9;border-radius:6px;padding:6px 10px;background:#fff;color:var(--ink)}
+button{cursor:pointer;background:var(--ink);color:#fff;border-color:var(--ink);align-self:end}
+:focus-visible{outline:3px solid var(--drop);outline-offset:2px}
+.check{grid-column:1/-1;display:flex!important;gap:8px;align-items:center;font-size:15px!important;color:var(--ink)!important}
+#eta{font-size:56px;font-weight:700;line-height:1.05}
+#arrive{color:var(--soft)}
+.bar{position:relative;height:16px;border-radius:8px;background:#e3e6e8;margin:18px 0 4px}
+.bar i{position:absolute;top:0;bottom:0;background:#a9c9f3;border-radius:8px}.bar b{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+#source{margin:12px 0 0;padding:10px 12px;border-radius:6px;background:#eaf5ee}#source.fallback{background:#fdeceb}
+#model{font-size:14px;color:var(--soft);margin:6px 0 0}
+.error{color:var(--bad)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:22px;font-weight:600}
+#chart{width:100%;height:130px;display:block;margin-top:12px}
+#alerts{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+#alerts li{border-radius:6px;padding:4px 10px;background:var(--bad);color:#fff;font-size:15px}#alerts li.warn{background:#ffe6a3;color:var(--ink)}#alerts li.ok{background:#eaf5ee;color:var(--good)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}main>section{position:static}#map{height:52vh}}
+@media(max-width:480px){form{grid-template-columns:1fr}dl{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>SmartETA</h1><p>How long will this taxi trip take, asked at the moment of booking</p></header>
+<main>
+  <section aria-labelledby="h-map">
+    <h2 id="h-map">Choose a trip</h2>
+    <fieldset>
+      <span>A click on the map sets the</span>
+      <label><input type="radio" name="mode" value="pickup" checked><span class="dot" style="background:var(--taxi)"></span>pickup</label>
+      <label><input type="radio" name="mode" value="dropoff"><span class="dot" style="background:var(--drop)"></span>drop-off</label>
+    </fieldset>
+    <svg id="map" role="img" aria-label="Map of the New York taxi zones. The two lists offer the same choice."></svg>
+  </section>
+  <div class="right">
+    <section>
+      <form id="form">
+        <label>Pickup zone<select id="pickup"></select></label>
+        <label>Drop-off zone<select id="dropoff"></select></label>
+        <label>Pickup time (New York)<input type="datetime-local" id="when" value="2024-11-26T17:49" required></label>
+        <button>Predict</button>
+        <label class="check" id="follow-row" hidden><input type="checkbox" id="follow" checked>Use the current time of the replay</label>
+      </form>
+    </section>
+    <section aria-live="polite" aria-labelledby="h-eta">
+      <h2 id="h-eta">Prediction</h2>
+      <div id="answer" hidden>
+        <div id="eta"></div><div id="arrive"></div>
+        <div class="bar"><i id="range"></i><b id="mark"></b></div>
+        <div class="scale"><span>0 min</span><span id="range-text"></span><span id="scale-end"></span></div>
+        <p id="source"></p><p id="model"></p>
+      </div>
+      <p id="message">Loading…</p>
+    </section>
+    <section aria-labelledby="h-live">
+      <h2 id="h-live">System right now</h2>
+      <p id="live-message">Looking for Prometheus…</p>
+      <div id="live" hidden>
+        <dl>
+          <div><dt>Replay time</dt><dd id="m-clock"></dd></div>
+          <div><dt>Real error, last 24 h</dt><dd id="m-mae"></dd></div>
+          <div><dt>Trips inside range</dt><dd id="m-cov"></dd></div>
+          <div><dt>API latency p95</dt><dd id="m-p95"></dd></div>
+          <div><dt>Traffic data age</dt><dd id="m-age"></dd></div>
+          <div><dt>Traffic drift (PSI)</dt><dd id="m-psi"></dd></div>
+        </dl>
+        <svg id="chart" role="img" aria-label="Real error over replay time, with the alert limit"></svg>
+        <ul id="alerts" aria-label="Alerts"></ul>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+// Prometheus is published on port 9090 of the same machine, in k3d.yaml and docker-compose.yml alike.
+const PROM = new URLSearchParams(location.search).get("prometheus") || `${location.protocol}//${location.hostname}:9090`;
+const SOURCES = {zone: "Live traffic from trips that just ended in this pickup zone.",
+  borough_pair: "Few recent trips in this zone, so live traffic between these two boroughs is used.",
+  city: "Few recent trips nearby, so live traffic of the whole city is used.",
+  none: "No live traffic for this time. The backup model answered from route and time alone."};
+// The replay waits while Redis is down, and its numbers keep their last values. Then its clock stands still: no change in three or more samples.
+const STOPPED = "changes(smarteta_replay_clock_seconds[17s]) == 0 and count_over_time(smarteta_replay_clock_seconds[17s]) >= 3";
+const DRIFT = new Set(["InputDrift"]);   // drift is a warning, not proof that the model got worse
+
+const el = (name, attrs, text) => {
+  const e = document.createElementNS(SVG, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function paint() {
+  for (const p of $("map").querySelectorAll("path"))
+    for (const side of ["pickup", "dropoff"]) p.classList.toggle(side, p.dataset.id === $(side).value);
+}
+
+let asked = 0;
+async function predict() {
+  const mine = ++asked;
+  paint();
+  if (!$("when").value) return;
+  let text;
+  try {
+    const r = await fetch("predict", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({pickup_zone: +$("pickup").value, dropoff_zone: +$("dropoff").value, pickup_datetime: $("when").value})});
+    if (mine !== asked) return;          // a newer question is on its way
+    if (r.ok) return show(await r.json());
+    text = r.status === 429 ? "Too many requests. Wait a moment and try again." : `The API could not answer (status ${r.status}).`;
+  } catch { text = "The API is not reachable."; }
+  if (mine !== asked) return;
+  $("answer").hidden = true; $("message").hidden = false;
+  $("message").className = "error"; $("message").textContent = text;
+}
+
+function show(a) {
+  const top = Math.max(30, Math.ceil(a.high_minutes * 1.15 / 10) * 10), at = v => `${100 * v / top}%`;
+  $("message").hidden = true; $("answer").hidden = false;
+  $("eta").textContent = `${Math.round(a.eta_minutes)} min`;
+  $("arrive").textContent = `Arrival at ${a.arrival_time.slice(11, 16)}`;
+  $("range").style.left = at(a.low_minutes); $("range").style.width = at(a.high_minutes - a.low_minutes);
+  $("mark").style.left = at(a.eta_minutes);
+  $("range-text").textContent = `80% range: ${Math.round(a.low_minutes)} to ${Math.round(a.high_minutes)} min`;
+  $("scale-end").textContent = `${top} min`;
+  $("source").textContent = SOURCES[a.traffic_source];
+  $("source").classList.toggle("fallback", a.traffic_source === "none");
+  $("model").textContent = `Model ${a.model}, version ${a.model_version}`;
+}
+
+async function prom(path, params) {
+  const r = await fetch(`${PROM}/api/v1/${path}?${new URLSearchParams(params)}`, {signal: AbortSignal.timeout(4000)});
+  if (!r.ok) throw new Error(r.status);
+  return (await r.json()).data.result;
+}
+const value = async q => { const r = await prom("query", {query: q}); return r.length && isFinite(+r[0].value[1]) ? +r[0].value[1] : null; };
+// The replay publishes New York local time as if it were UTC, so it is read back as UTC.
+const local = s => new Date(s * 1000).toISOString();
+const day = s => new Date(s * 1000).toLocaleDateString("en-GB", {day: "numeric", month: "short", timeZone: "UTC"});
+
+function chart(mae, clock, limit) {
+  const svg = $("chart"), w = svg.clientWidth, h = svg.clientHeight, time = new Map(clock.map(([t, v]) => [t, +v]));
+  const pts = mae.filter(([t]) => time.has(t)).map(([t, v]) => [time.get(t), +v]);
+  // Only the current replay: an earlier one in the same window would make time jump back.
+  let from = 0;
+  for (let i = 1; i < pts.length; i++) if (pts[i][0] < pts[i - 1][0]) from = i;
+  const run = pts.slice(from);
+  svg.replaceChildren();
+  if (run.length < 2 || run.at(-1)[0] === run[0][0]) { svg.append(el("text", {x: 0, y: 20, fill: "#5d6369", "font-size": 14}, "The error chart starts once 200 trips have ended.")); return; }
+  const lo = Math.min(limit, ...run.map(p => p[1])) - .3, hi = Math.max(limit, ...run.map(p => p[1])) + .3;
+  const x = s => (s - run[0][0]) / (run.at(-1)[0] - run[0][0]) * w, y = v => 20 + (hi - v) / (hi - lo) * (h - 42);
+  svg.append(el("line", {x1: 0, x2: w, y1: y(limit), y2: y(limit), stroke: "#c62f1d", "stroke-dasharray": "5 4"}),
+    el("text", {x: 0, y: y(limit) - 5, fill: "#c62f1d", "font-size": 13}, `alert limit ${limit.toFixed(2)} min`),
+    el("polyline", {points: run.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" "), fill: "none", stroke: "#16181b", "stroke-width": 2}),
+    el("text", {x: 0, y: h - 3, fill: "#5d6369", "font-size": 13}, day(run[0][0])),
+    el("text", {x: w, y: h - 3, fill: "#5d6369", "font-size": 13, "text-anchor": "end"}, day(run.at(-1)[0])));
+}
+
+let wasStopped = false;
+async function refresh() {
+  try {
+    const now = Math.floor(Date.now() / 5000) * 5, span = {start: now - 1800, end: now, step: 5};
+    const [clock, still, mae, ref, cov, p95, age, psi, alerts, maeLine, clockLine] = await Promise.all([
+      value("smarteta_replay_clock_seconds"), value(STOPPED), value('smarteta_live_mae_minutes{borough="all"}'), value("smarteta_reference_mae_minutes"),
+      value("smarteta_live_interval_coverage"),
+      value('histogram_quantile(0.95, sum by (le) (rate(smarteta_request_seconds_bucket{route="/predict"}[1m])))'),
+      value("smarteta_traffic_age_seconds"), value('smarteta_drift_psi{column="traffic_30"}'),
+      prom("query", {query: 'ALERTS{alertstate="firing"}'}),
+      prom("query_range", {query: 'smarteta_live_mae_minutes{borough="all"}', ...span}),
+      prom("query_range", {query: "smarteta_replay_clock_seconds", ...span})]);
+    $("live").hidden = false;
+    const replaying = clock > 0, stopped = replaying && still !== null;
+    $("live-message").hidden = replaying && !stopped;
+    $("live-message").className = stopped ? "error" : "";
+    $("live-message").textContent = stopped ? "The replay has stopped, so the numbers below are old. Redis may be down."
+      : "No replay is running, so there are no finished trips to score.";
+    $("m-clock").textContent = replaying ? `${day(clock)}, ${local(clock).slice(11, 16)}` : "–";
+    $("m-mae").textContent = mae ? `${mae.toFixed(2)} min` : "–";       // the gauge exists, at 0, before the first score
+    $("m-mae").className = mae && ref && mae > 1.2 * ref ? "error" : "";
+    $("m-cov").textContent = mae && cov !== null ? `${Math.round(cov * 100)}%` : "–";
+    $("m-p95").textContent = p95 !== null ? `${Math.round(p95 * 1000)} ms` : "–";
+    $("m-age").textContent = replaying && age !== null ? `${Math.round(age / 60)} min` : "–";
+    $("m-psi").textContent = psi !== null ? psi.toFixed(2) : "–";
+    chart(maeLine[0]?.values || [], clockLine[0]?.values || [], 1.2 * (ref || 3.895));
+    const names = [...new Set(alerts.map(a => a.metric.alertname))].sort();
+    if (stopped) names.unshift("ReplayStopped");      // not a Prometheus alert, but "No alert is firing" would be misleading
+    $("alerts").replaceChildren(...(names.length ? names : ["No alert is firing"]).map(n => {
+      const li = document.createElement("li");
+      li.textContent = n.replace(/([a-z])([A-Z])/g, "$1 $2");
+      li.className = !names.length ? "ok" : DRIFT.has(n) ? "warn" : "";
+      return li;
+    }));
+    $("follow-row").hidden = !replaying;
+    if (replaying && $("follow").checked) {
+      const t = local(clock).slice(0, 16);
+      // Ask again when the replay stops: the time no longer changes, but the answer may now come from the backup model.
+      if (t !== $("when").value || (stopped && !wasStopped)) { $("when").value = t; predict(); }
+    }
+    wasStopped = stopped;
+  } catch {
+    $("live").hidden = true; $("follow-row").hidden = true; $("live-message").hidden = false; $("live-message").className = "";
+    $("live-message").textContent = `Prometheus is not reachable at ${PROM}. Predictions still work.`;
+  }
+  setTimeout(refresh, 3000);
+}
+
+async function start() {
+  const {size, zones} = await (await fetch("zones.json")).json();
+  $("map").setAttribute("viewBox", `0 0 ${size[0]} ${size[1]}`);
+  for (const z of zones) {
+    if (!z.path) continue;
+    const p = el("path", {d: z.path, "data-id": z.id});
+    p.append(el("title", {}, `${z.name} (${z.borough})`));
+    $("map").append(p);
+  }
+  for (const [side, first] of [["pickup", "161"], ["dropoff", "132"]]) {
+    for (const b of [...new Set(zones.map(z => z.borough))].sort()) {
+      const group = document.createElement("optgroup");
+      group.label = b;
+      for (const z of zones.filter(z => z.borough === b).sort((a, c) => a.name.localeCompare(c.name)))
+        group.append(new Option(`${z.name} (${z.id})`, z.id));
+      $(side).append(group);
+    }
+    $(side).value = first;
+    $(side).addEventListener("change", predict);
+  }
+  $("map").addEventListener("click", e => {
+    const id = e.target.closest("path")?.dataset.id;
+    if (!id) return;
+    const mode = document.querySelector("[name=mode]:checked").value;
+    $(mode).value = id;
+    document.querySelector(`[name=mode][value=${mode === "pickup" ? "dropoff" : "pickup"}]`).checked = true;
+    predict();
+  });
+  $("when").addEventListener("change", () => { $("follow").checked = false; predict(); });
+  $("follow").addEventListener("change", () => { if ($("follow").checked) $("when").value = ""; });   // next refresh fills it in
+  $("form").addEventListener("submit", e => { e.preventDefault(); predict(); });
+  predict();
+  refresh();
+}
+start().catch(() => { $("message").className = "error"; $("message").textContent = "The zone list could not be loaded."; });
+}
+</script>
+</body>
+</html>

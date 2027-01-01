@@ -13,7 +13,7 @@ kubectl apply -f k8s/
 
 If `ingress.yaml` fails with "no matches for kind Middleware", Traefik is still starting: wait 30 s and apply again.
 
-- API: http://127.0.0.1:8080/docs (rate-limited to 100 requests/s per client)
+- Demo page: http://127.0.0.1:8080, API: http://127.0.0.1:8080/docs (rate-limited to 100 requests/s per client)
 - Prometheus and its alerts: http://127.0.0.1:9090/alerts
 
 | File | Contents |
@@ -22,7 +22,7 @@ If `ingress.yaml` fails with "no matches for kind Middleware", Traefik is still 
 | `service.yaml` | load-balanced Service, plus a headless one so Prometheus sees every pod |
 | `ingress.yaml` | public entry point with rate limiting |
 | `redis.yaml` | live weather and traffic features shared by all replicas |
-| `prometheus.yaml` | scraping plus alerts for API down, p95 above 100 ms and errors above 1% |
+| `prometheus.yaml` | scraping plus 8 alerts (service, real error, drift, live data), each with a severity and what to do; nobody is notified yet |
 
 ## Replay Nov–Dec 2024 (simulated production)
 
@@ -64,5 +64,16 @@ kubectl rollout undo deployment/smarteta-api
 Both versions use the same route medians, so the traffic data in Redis stays valid for either.
 Predictions are logged as one JSON line each: `kubectl logs -l app=smarteta-api --tail=-1`. Pod logs rotate, so a real
 deployment would ship them to storage.
+
+## Failure tests
+
+Both send requests from a pod inside the cluster and overwrite their file in `reports/`:
+
+```powershell
+python scripts\test_k8s_reliability.py pods
+python scripts\test_k8s_reliability.py rollout --image smarteta-api:v2
+```
+
+The first deletes six pods under load, three normally and three by force. The second rolls out another version and goes back.
 
 Remove everything with `k3d cluster delete smarteta`.

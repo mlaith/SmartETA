@@ -1,0 +1,190 @@
+{
+ "model_version": "97a446fb",
+ "test": {
+  "all": {
+   "n": 400000,
+   "mean_duration_min": 17.93,
+   "mae": 3.895,
+   "bias": -0.837,
+   "median_error": -0.053,
+   "mae_share_of_duration": 0.217
+  },
+  "Bronx": {
+   "n": 1248,
+   "mean_duration_min": 35.23,
+   "mae": 10.897,
+   "bias": -2.536,
+   "median_error": 0.7,
+   "mae_share_of_duration": 0.309
+  },
+  "Brooklyn": {
+   "n": 6743,
+   "mean_duration_min": 29.16,
+   "mae": 7.599,
+   "bias": -1.491,
+   "median_error": 0.231,
+   "mae_share_of_duration": 0.261
+  },
+  "EWR": {
+   "n": 4,
+   "mean_duration_min": 32.67,
+   "mae": 13.202,
+   "bias": -13.202,
+   "median_error": -8.589,
+   "mae_share_of_duration": 0.404
+  },
+  "Manhattan": {
+   "n": 354930,
+   "mean_duration_min": 15.44,
+   "mae": 3.573,
+   "bias": -0.783,
+   "median_error": -0.066,
+   "mae_share_of_duration": 0.231
+  },
+  "Queens": {
+   "n": 37055,
+   "mean_duration_min": 39.12,
+   "mae": 6.065,
+   "bias": -1.185,
+   "median_error": 0.079,
+   "mae_share_of_duration": 0.155
+  },
+  "Staten Island": {
+   "n": 20,
+   "mean_duration_min": 33.69,
+   "mae": 17.486,
+   "bias": 3.492,
+   "median_error": 2.708,
+   "mae_share_of_duration": 0.519
+  }
+ },
+ "replay": {
+  "all": {
+   "n": 400000,
+   "mean_duration_min": 17.71,
+   "mae": 4.009,
+   "bias": -1.029,
+   "median_error": -0.093,
+   "mae_share_of_duration": 0.226
+  },
+  "Bronx": {
+   "n": 1293,
+   "mean_duration_min": 37.07,
+   "mae": 12.092,
+   "bias": -4.252,
+   "median_error": 0.067,
+   "mae_share_of_duration": 0.326
+  },
+  "Brooklyn": {
+   "n": 6847,
+   "mean_duration_min": 29.21,
+   "mae": 7.846,
+   "bias": -1.526,
+   "median_error": 0.514,
+   "mae_share_of_duration": 0.269
+  },
+  "EWR": {
+   "n": 5,
+   "mean_duration_min": 1.68,
+   "mae": 1.584,
+   "bias": 1.47,
+   "median_error": 0.665,
+   "mae_share_of_duration": 0.941
+  },
+  "Manhattan": {
+   "n": 358186,
+   "mean_duration_min": 15.38,
+   "mae": 3.693,
+   "bias": -0.96,
+   "median_error": -0.105,
+   "mae_share_of_duration": 0.24
+  },
+  "Queens": {
+   "n": 33658,
+   "mean_duration_min": 39.34,
+   "mae": 6.276,
+   "bias": -1.538,
+   "median_error": 0.005,
+   "mae_share_of_duration": 0.16
+  },
+  "Staten Island": {
+   "n": 11,
+   "mean_duration_min": 33.33,
+   "mae": 28.001,
+   "bias": -4.478,
+   "median_error": 9.416,
+   "mae_share_of_duration": 0.84
+  }
+ },
+ "outage_hours_without_outage": {
+  "all": {
+   "n": 3500,
+   "mean_duration_min": 22.23,
+   "mae": 5.372,
+   "bias": -2.58,
+   "median_error": -0.985,
+   "mae_share_of_duration": 0.242,
+   "coverage": 0.778
+  },
+  "Bronx": {
+   "n": 8,
+   "mean_duration_min": 31.87,
+   "mae": 7.954,
+   "bias": -2.308,
+   "median_error": 0.138,
+   "mae_share_of_duration": 0.25,
+   "coverage": 0.75
+  },
+  "Brooklyn": {
+   "n": 43,
+   "mean_duration_min": 33.17,
+   "mae": 8.957,
+   "bias": -5.446,
+   "median_error": -4.061,
+   "mae_share_of_duration": 0.27,
+   "coverage": 0.837
+  },
+  "Manhattan": {
+   "n": 3210,
+   "mean_duration_min": 18.56,
+   "mae": 4.555,
+   "bias": -1.818,
+   "median_error": -0.788,
+   "mae_share_of_duration": 0.245,
+   "coverage": 0.796
+  },
+  "Queens": {
+   "n": 239,
+   "mean_duration_min": 69.25,
+   "mae": 15.617,
+   "bias": -12.309,
+   "median_error": -11.451,
+   "mae_share_of_duration": 0.226,
+   "coverage": 0.531
+  }
+ },
+ "gain_share": {
+  "pair_hour_median": 0.6751,
+  "pair_median": 0.1453,
+  "DOLocationID": 0.0404,
+  "PULocationID": 0.0301,
+  "traffic_60": 0.0237,
+  "minute_of_day": 0.0178,
+  "traffic_pair_30": 0.014,
+  "traffic_30": 0.0137,
+  "traffic_city_30": 0.0112,
+  "pair_count": 0.0096,
+  "pu_median": 0.005,
+  "traffic_count_60": 0.0034,
+  "dow": 0.0031,
+  "do_median": 0.0025,
+  "hour": 0.002,
+  "month": 0.0017,
+  "same_zone": 0.0007,
+  "do_borough": 0.0004,
+  "is_weekend": 0.0002,
+  "is_holiday": 0.0001,
+  "pu_borough": 0.0001,
+  "traffic_level": 0.0001
+ }
+}

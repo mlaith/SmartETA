@@ -1,0 +1,44 @@
+# The live demo on one machine, without Kubernetes:  docker compose up --build
+# Demo page http://127.0.0.1:8000   Prometheus http://127.0.0.1:9090
+# The aliases are the service names inside Kubernetes, so the Prometheus settings and alerts of k8s/prometheus.yaml apply unchanged.
+name: smarteta-demo
+services:
+  redis:
+    image: redis:8.12-alpine
+    command: [--save, "", --appendonly, "no", --maxmemory, 256mb, --maxmemory-policy, volatile-ttl]
+  api:
+    build: .
+    image: smarteta-api:demo
+    environment: {OMP_NUM_THREADS: "1", REDIS_URL: "redis://redis:6379/0"}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [redis]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    networks: {default: {aliases: [smarteta-api-pods.default.svc.cluster.local]}}
+  replay:
+    build:
+      context: .
+      dockerfile: Dockerfile.replay
+      args: {API_IMAGE: "smarteta-api:demo"}
+      additional_contexts: {"smarteta-api:demo": "service:api"}      # builds the API image first
+    image: smarteta-replay:demo
+    # 9 to 13 December in about 10 minutes: the real error passes the alert limit on the way.
+    command: [python, -m, smarteta.replay, --start, "2024-12-09", --end, "2024-12-13", --tick-seconds, "0.5"]
+    environment: {OMP_NUM_THREADS: "1", REDIS_URL: "redis://redis:6379/0", API_URL: "http://api:8000"}
+    depends_on: {api: {condition: service_healthy}}
+    networks: {default: {aliases: [replay.default.svc.cluster.local]}}
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./k8s/prometheus.yaml:/k8s.yaml:ro"]
+    # Takes the two files out of the Kubernetes ConfigMap, so they exist only once.
+    entrypoint: [sh, -c]
+    command:
+      - |
+        sed -n '/^  prometheus.yml: |/,/^  alerts.yml: |/s/^    //p' /k8s.yaml > /tmp/prometheus.yml
+        sed -n '/^  alerts.yml: |/,/^---/s/^    //p' /k8s.yaml > /tmp/alerts.yml
+        sed -i 's#/etc/prometheus/alerts.yml#/tmp/alerts.yml#' /tmp/prometheus.yml
+        exec prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/tmp/data

@@ -12,6 +12,30 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install dependencies
-        run: pip install -r requirements-serve.txt pytest httpx fakeredis mlflow==3.19.0
+        run: pip install -r requirements-serve.txt pytest==9.2.0 httpx==0.29.0 fakeredis==2.42.1 mlflow==3.19.0
       - name: Run tests
         run: pytest -q
+  image:                      # the real model is not in Git, so the image is built around a tiny one
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Make a tiny model
+        run: |
+          pip install -r requirements-serve.txt
+          python scripts/make_smoke_model.py
+      - name: Build the API image
+        run: docker build -t smarteta-api:ci .
+      - name: Ask the container for a prediction
+        run: |
+          docker run -d --name api -p 8000:8000 smarteta-api:ci
+          curl -sf --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          curl -sf http://127.0.0.1:8000/ | grep -q SmartETA
+          curl -sf http://127.0.0.1:8000/predict -H 'Content-Type: application/json' \
+            -d '{"pickup_zone":161,"dropoff_zone":132,"pickup_datetime":"2024-10-15T17:30:00"}' | grep eta_minutes
+      - name: Show the container log on failure
+        if: failure()
+        run: docker logs api

@@ -4,7 +4,40 @@ Predicts how long an NYC yellow-taxi trip will take **at booking time**, from on
 three inputs: pickup zone, dropoff zone and planned pickup time. Anything known only
 after the trip (distance, fare, dropoff time) is never used as an input.
 
+Who it is for, who it works worse for, and what it must not be used for: [MODEL_CARD.md](MODEL_CARD.md).
+
 ITU YZV 448E MLOps course project. Everything runs end to end on a laptop.
+
+![One real trip and what was known when it was booked](reports/graphical_abstract.png)
+
+## Live demo
+
+Needs Docker Desktop and the results of `dvc repro` (sections 1 and 2 below). Register the model once, then start everything:
+
+```powershell
+python -m smarteta.registry add models/serving
+```
+```powershell
+docker compose up --build
+```
+
+- **Demo page: http://127.0.0.1:8000** Choose two zones on the map or in the lists. The page shows the time, the 80% range and
+  which live data was used, and next to it the state of the running system: real error, latency, drift and alerts.
+- Prometheus: http://127.0.0.1:9090/alerts
+
+The replay plays 9 to 13 December 2024 in about 10 minutes. The error chart starts after a few simulated hours, and the error
+passes its alert limit on the way. Drift needs 7 simulated days, so it stays empty in this short replay. To show what happens when live
+data is lost, stop Redis for a moment; the page then says that the backup model answered and, after about 20 seconds, that the replay has stopped:
+
+```powershell
+docker compose pause redis
+```
+```powershell
+docker compose unpause redis
+```
+
+Play it again with `docker compose restart replay`; stop everything with `docker compose down`. The same page is served on Kubernetes
+at http://127.0.0.1:8080 (see `k8s/README.md`).
 
 ## Results
 
@@ -27,8 +60,10 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
   (`reports/weather_analysis.json`, `reports/robustness.json`).
 - **Simulated production (Nov–Dec replay):** 91,500 live predictions, none failed. MAE 4.02 (test: 3.90), interval coverage
   79.2%. Error passed the alert limit (20% above test) on 3 of 61 days, worst on 12 December (5.27), when trips ran
-  longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it
-  (`reports/replay.json`).
+  longer than predicted. Input drift alone is a poor alarm: temperature drifts every week without error following it,
+  and the served model does not use it, so it is measured but no longer raises an alert (`reports/replay.json`).
+- **Typical, not average:** the median error is close to zero (−0.05 min on test), but some trips run very late, so the average trip takes
+  0.84 min longer than predicted (Bronx: 2.54). Relative to trip time the error is 23% in Manhattan and 31% in the Bronx (`reports/bias.json`).
 - **Leakage:** a model with a realistic bug (recent trips chosen by pick-up time) claims 3.77 offline but gets 3.94
   with the data really available, worse than the correct model's 3.90 (`reports/leakage.json`).
 - **80% interval:** covers 79.8% of test trips, average width 11.9 min; Manhattan 80%, Queens 79%, Brooklyn 81%,
@@ -41,7 +76,8 @@ for the production replay. 200,000 validated trips sampled per month (seed 42); 
   4.223 against 4.248. December is hard for both, so retraining alone does not fix it (`reports/retrain.json`).
 - **Promotion and rollback:** about 13 s and 9 s on Kubernetes; none of 2,427 requests sent meanwhile failed
   (`reports/rollout.json`). In a one-hour traffic outage the API kept answering with the plain model, and the
-  stale-traffic alert fired. That day was already hard without the outage, so its high error is not caused by it (`reports/replay_outage.json`).
+  stale-traffic alert fired. The error in those seven hours was 5.45, but the same trips score 5.37 without the outage: the day was hard anyway
+  (`reports/replay_outage.json`, `reports/bias.json`).
 - **Pod loss:** with 2 replicas under load, none of 4,622 requests failed while a pod was deleted six times (three normal,
   three forced). A replacement was ready in about 10 s (`reports/pod_recovery.json`).
 - **Serving** (16 clients, 1 CPU per pod): 1 / 2 / 4 replicas handle about 210 / 325 / 400 requests/s
@@ -71,10 +107,13 @@ smarteta/              the Python package
   robustness.py        experiments: late traffic feed, rainy days
   leakage.py           experiment: how misleading a leaky traffic feature is
   api/main.py          FastAPI service
-scripts/               latency and load benchmark, graphical abstract
+  api/static/          demo page and zone outlines
+docker-compose.yml     the live demo without Kubernetes
+MODEL_CARD.md          intended use, results per borough, limits, privacy
+scripts/               load benchmark, Kubernetes failure tests, weather and bias analysis, figures and map
 tests/                 pytest tests (run in GitHub Actions on every push)
 k8s/, k3d.yaml         Kubernetes manifests and local K3s cluster (see k8s/README.md)
-reports/               results, validation report, progress report (LaTeX)
+reports/               results, validation report, graphical abstract
 ```
 
 ## Running it on Windows (PowerShell)
@@ -150,7 +189,8 @@ Then open http://127.0.0.1:5000 and the `smarteta-stage1` experiment.
 pytest -q
 ```
 
-The same tests run on GitHub Actions on every push (`.github/workflows/ci.yml`).
+The same tests run on GitHub Actions on every push, which also builds the API image and asks it for a prediction
+(`.github/workflows/ci.yml`).
 
 ### 5. Run the API
 
@@ -158,7 +198,7 @@ The same tests run on GitHub Actions on every push (`.github/workflows/ci.yml`).
 uvicorn smarteta.api.main:app --port 8000
 ```
 
-Then open http://127.0.0.1:8000/docs for an interactive page, or in a second terminal:
+Then open http://127.0.0.1:8000 for the demo page, http://127.0.0.1:8000/docs for the API, or in a second terminal:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict -ContentType "application/json" -Body '{"pickup_zone":161,"dropoff_zone":132,"pickup_datetime":"2024-10-15T17:30:00"}'
@@ -172,7 +212,9 @@ Latency benchmark (with the API running):
 python scripts\benchmark_latency.py -n 1000
 ```
 
-### 6. Run the API in Docker
+### 6. Run only the API in Docker
+
+Without Redis there is no live traffic, so the backup model answers; use the live demo above for the full system.
 
 Start Docker Desktop first. The image contains only the serving code and the model that is
 `champion` in the registry, so register the model first (once).
@@ -187,11 +229,22 @@ docker build -t smarteta-api:v1 .
 docker run --rm -p 8000:8000 smarteta-api:v1
 ```
 
-### 7. Rebuild the graphical abstract
+### 7. Rebuild the figure and the extra analyses
+
+Run after `dvc repro`. The first draws the graphical abstract, the second measures the effect of weather with its 95% ranges,
+the third measures whether predictions are too short or too long per borough.
 
 ```powershell
 python scripts\make_graphical_abstract.py
 ```
+```powershell
+python scripts\analyze_weather.py
+```
+```powershell
+python scripts\analyze_bias.py
+```
+
+The pod-deletion and rollout tests need the cluster: see `k8s/README.md`.
 
 ## Validation rules
 
@@ -206,4 +259,4 @@ Applied per month, in order (counts in `reports/validation_report.md`):
 
 Done: weather and traffic features (offline and in Redis), feature and leakage experiments, calibrated intervals,
 K3s deployment with Prometheus metrics and alerts, scaling test, Nov–Dec replay with live error and drift,
-retraining with a promotion gate, model registry, rollback, prediction log.
+retraining with a promotion gate, model registry, rollback, prediction log, demo page.

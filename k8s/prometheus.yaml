@@ -13,6 +13,7 @@ data:
       - job_name: replay
         dns_sd_configs:
           - {names: [replay.default.svc.cluster.local], type: A, port: 8001, refresh_interval: 5s}
+  # Nobody is notified: that needs an Alertmanager with a real receiver. `severity` is there for its routing.
   alerts.yml: |
     groups:
       - name: service
@@ -20,24 +21,56 @@ data:
           - alert: ApiDown
             expr: absent(up{job="smarteta-api"} == 1)
             for: 30s
+            labels: {severity: critical}
+            annotations:
+              summary: "No API replica answers Prometheus."
+              action: "Check kubectl get pods and kubectl logs. If it started with a new version, run kubectl rollout undo deployment/smarteta-api."
           - alert: HighLatency        # target from the proposal: p95 below 100 ms
             expr: histogram_quantile(0.95, sum by (le) (rate(smarteta_request_seconds_bucket{route="/predict"}[1m]))) > 0.1
             for: 1m
+            labels: {severity: warning}
+            annotations:
+              summary: "95% of predictions should take less than 100 ms, and they do not."
+              action: "Check load and CPU. Add replicas with kubectl scale deployment/smarteta-api --replicas=4, and check that Redis answers."
           - alert: HighErrorRate
             expr: sum(rate(smarteta_request_seconds_count{route="/predict",status=~"5.."}[1m])) / sum(rate(smarteta_request_seconds_count{route="/predict"}[1m])) > 0.01
             for: 1m
+            labels: {severity: critical}
+            annotations:
+              summary: "More than 1% of predictions fail with a server error."
+              action: "Read kubectl logs -l app=smarteta-api. If it started with a new version, roll back."
       - name: model               # drift is a warning to look; only labelled error shows real degradation
         rules:
           - alert: LiveErrorHigh
             expr: smarteta_live_mae_minutes{borough="all"} > on(instance) 1.2 * smarteta_reference_mae_minutes   # 20% worse than on the test months
+            labels: {severity: critical}
+            annotations:
+              summary: "The real error of the last 24 hours is more than 20% above the test error."
+              action: "Compare boroughs (smarteta_live_mae_minutes), then check StaleTraffic and TrainingServingSkew. If the data is fine, retrain and let the gate decide."
           - alert: InputDrift
-            expr: smarteta_drift_psi > 0.2       # common rule of thumb for a large shift
+            expr: smarteta_drift_psi{column!="temp_c"} > 0.2   # rule of thumb for a large shift; the served model does not use temperature
+            labels: {severity: info}
+            annotations:
+              summary: "Input {{ $labels.column }} is distributed differently from the training months."
+              action: "Look at the real error first. Do nothing if it is normal: drift alone never changes the model."
           - alert: StaleTraffic
             expr: smarteta_traffic_age_seconds > 900
+            labels: {severity: warning}
+            annotations:
+              summary: "No finished trip has arrived for more than 15 minutes."
+              action: "Check the trip feed and Redis. Predictions continue, from the backup model once the last 30 minutes are empty."
           - alert: LiveDataMissing    # an outage, not skew: clears by itself once live data is back
             expr: increase(smarteta_replay_missing_live_data_total[1m]) > 0
+            labels: {severity: warning}
+            annotations:
+              summary: "Predictions are made without live data that should exist."
+              action: "Check that Redis runs and did not restart. The alert clears by itself once live data is back."
           - alert: TrainingServingSkew
             expr: smarteta_feature_skew_max > 0.001
+            labels: {severity: critical}
+            annotations:
+              summary: "Live features differ from the offline ones, so the model sees inputs it was not trained on."
+              action: "Check that the API, the replay and the model come from the same version of the code. Roll back if it started with a new version."
 ---
 apiVersion: apps/v1
 kind: Deployment
